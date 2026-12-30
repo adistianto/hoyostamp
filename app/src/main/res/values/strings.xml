@@ -52,7 +52,7 @@
     <!-- About -->
     <string name="about_version">Version %1$s</string>
     <string name="about_quest_title">A player\'s side quest</string>
-    <string name="about_quest">Made by a fellow player, for everyone who would rather be out exploring than checking in. It\'s free, and anyone can look inside.</string>
+    <string name="about_quest">Made by bananaOne, a fellow player, for everyone who would rather be out exploring than checking in. It\'s free, and anyone can look inside.</string>
     <string name="about_github">See it on GitHub</string>
     <string name="about_problem">Report a problem</string>
     <string name="about_login_title">Your login stays in your bag</string>

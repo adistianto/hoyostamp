@@ -1,4 +1,4 @@
-package io.github.adistianto.hoyostamp
+package bananaone.hoyostamp
 
 import java.io.IOException
 import java.net.HttpURLConnection

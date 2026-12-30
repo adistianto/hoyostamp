@@ -1,4 +1,4 @@
-package io.github.adistianto.hoyostamp
+package bananaone.hoyostamp
 
 import android.content.Context
 import android.content.SharedPreferences

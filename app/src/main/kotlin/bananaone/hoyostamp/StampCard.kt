@@ -1,4 +1,4 @@
-package io.github.adistianto.hoyostamp
+package bananaone.hoyostamp
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement

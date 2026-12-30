@@ -4,10 +4,10 @@ plugins {
 }
 
 android {
-    namespace = "io.github.adistianto.hoyostamp"
+    namespace = "bananaone.hoyostamp"
     compileSdk { version = release(37) { minorApiLevel = 2 } }
     defaultConfig {
-        applicationId = "io.github.adistianto.hoyostamp"
+        applicationId = "bananaone.hoyostamp"
         minSdk = 29
         targetSdk = 37
         versionCode = 1

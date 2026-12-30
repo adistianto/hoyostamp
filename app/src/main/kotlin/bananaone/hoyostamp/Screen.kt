@@ -1,4 +1,4 @@
-package io.github.adistianto.hoyostamp
+package bananaone.hoyostamp
 
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity

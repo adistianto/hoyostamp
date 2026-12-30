@@ -1,4 +1,4 @@
-package io.github.adistianto.hoyostamp
+package bananaone.hoyostamp
 
 import androidx.annotation.ArrayRes
 import androidx.annotation.DrawableRes

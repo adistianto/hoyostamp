@@ -24,7 +24,7 @@ import org.json.JSONObject
 class Session(val cookie: String, val userAgent: String)
 
 /** What the UI shows. */
-data class Snapshot(val loggedIn: Boolean = false, val stamps: Map<Game, Stamp> = emptyMap(), val rewardNews: Boolean = false, val paused: Boolean = false)
+data class Snapshot(val loggedIn: Boolean = false, val stamps: Map<Game, Stamp> = emptyMap(), val rewardNews: Boolean = false, val paused: Boolean = false, val setupSeen: Boolean = false)
 
 class Store(context: Context) {
     private val prefs = context.getSharedPreferences("hoyostamp", Context.MODE_PRIVATE)
@@ -34,6 +34,7 @@ class Store(context: Context) {
         stamps = Game.entries.mapNotNull { g -> stamp(g)?.let { g to it } }.toMap(),
         rewardNews = prefs.getBoolean(REWARD_NEWS, false),
         paused = prefs.getBoolean(PAUSED, false),
+        setupSeen = prefs.getBoolean(SETUP_SEEN, false),
     )
 
     val snapshots = callbackFlow {
@@ -73,7 +74,9 @@ class Store(context: Context) {
 
     fun setPaused(on: Boolean) = prefs.edit { putBoolean(PAUSED, on) }
 
-    /** Everything except the notification choice. A new login starts unpaused. */
+    fun setSetupSeen() = prefs.edit { putBoolean(SETUP_SEEN, true) }
+
+    /** Everything except the notification choice. A new login starts unpaused, and is offered the setup screen again. */
     private fun SharedPreferences.Editor.forgetAccount() = (prefs.all.keys - REWARD_NEWS).forEach(::remove)
 
     fun save(game: Game, stamp: Stamp) = prefs.edit {
@@ -120,5 +123,6 @@ class Store(context: Context) {
         const val NOTIFIED = "notified"
         const val REWARD_NEWS = "rewardNews"
         const val PAUSED = "paused"
+        const val SETUP_SEEN = "setupSeen"
     }
 }

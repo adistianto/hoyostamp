@@ -16,6 +16,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -49,16 +50,20 @@ class MainActivity : ComponentActivity() {
             val work by remember { WorkManager.getInstance(context).getWorkInfosForUniqueWorkFlow(CheckInWorker.NOW) }
                 .collectAsStateWithLifecycle(emptyList())
             var browsing by remember { mutableStateOf(false) }
-            var keepAlive by remember { mutableStateOf(KeepAlive()) }
+            var keepAlive by remember { mutableStateOf<KeepAlive?>(null) }
 
             LifecycleResumeEffect(state.loggedIn, state.paused) {
                 if (state.loggedIn && !state.paused) CheckInWorker.start(context)
                 keepAlive(context) { keepAlive = it }
                 onPauseOrDispose { }
             }
+            LaunchedEffect(state.loggedIn, keepAlive) {
+                // Nothing to set up. If Android takes a setting back later, the menu says so instead.
+                if (state.loggedIn && keepAlive?.complete == true) store.setSetupSeen()
+            }
             val askNotifications = rememberLauncherForActivityResult(RequestPermission()) { granted ->
                 // Android stops showing the dialog after two refusals, so fall back to settings.
-                if (granted) keepAlive = keepAlive.copy(notifications = true)
+                if (granted) keepAlive = keepAlive?.copy(notifications = true)
                 else openNotificationSettings()
             }
             fun allowNotifications() {
@@ -81,14 +86,14 @@ class MainActivity : ComponentActivity() {
                 HoyoStamp(
                     state = state,
                     running = work.any { it.state == WorkInfo.State.RUNNING },
-                    keepAlive = keepAlive,
+                    keepAlive = keepAlive ?: KeepAlive(),
                     actions = Actions(
                         logIn = { browsing = true },
                         tryAgain = { CheckInWorker.start(context, again = true) },
                         allowNotifications = ::allowNotifications,
                         setRewardNews = { on ->
                             store.setRewardNews(on)
-                            if (on && !keepAlive.notifications) allowNotifications()
+                            if (on && keepAlive?.notifications == false) allowNotifications()
                         },
                         setPaused = { on ->
                             store.setPaused(on) // resuming starts a check-in through the effect above
@@ -96,6 +101,7 @@ class MainActivity : ComponentActivity() {
                             scope.launch { StampWidget().updateAll(context) }
                         },
                         visitHoyolab = ::visitHoyolab,
+                        leaveSetup = store::setSetupSeen,
                         stayAwake = { openSettings.launch(IntentCompat.createManageUnusedAppRestrictionsIntent(context, packageName)) },
                         addWidget = {
                             scope.launch { GlanceAppWidgetManager(context).requestPinGlanceAppWidget(StampWidgetReceiver::class.java) }

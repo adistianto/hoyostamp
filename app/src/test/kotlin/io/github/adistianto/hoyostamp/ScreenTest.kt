@@ -55,11 +55,11 @@ class ScreenTest {
         Game.HONKAI_3RD to "Crystals ×20", Game.THEMIS to "Stellin ×2000", Game.PETIT_PLANET to "",
     ).mapValues { Stamp(today(), Status.CLAIMED, reward = it.value, days = 12) }
 
-    private fun show(name: String, stamps: Map<Game, Stamp>, first: Game? = null, keepAlive: KeepAlive = KeepAlive(), actions: Actions = Actions(), loggedIn: Boolean = true, posture: Posture = Posture(), paused: Boolean = false) {
+    private fun show(name: String, stamps: Map<Game, Stamp>, first: Game? = null, keepAlive: KeepAlive = KeepAlive(), actions: Actions = Actions(), loggedIn: Boolean = true, posture: Posture = Posture(), paused: Boolean = false, setupSeen: Boolean = true) {
         // A game shows first when those before it are not played.
         val shown = stamps.mapValues { (g, s) -> if (first != null && g < first) s.copy(status = Status.NOT_PLAYED) else s }
         compose.mainClock.autoAdvance = false
-        compose.setContent { HoyoStamp(Snapshot(loggedIn, shown, paused = paused), false, keepAlive, actions, posture) }
+        compose.setContent { HoyoStamp(Snapshot(loggedIn, shown, paused = paused, setupSeen = setupSeen), false, keepAlive, actions, posture) }
         compose.mainClock.advanceTimeBy(4000)
         save(name)
     }
@@ -128,10 +128,45 @@ class ScreenTest {
     private fun View.findViewsWithText(text: String): Boolean =
         this is TextView && this.text.toString() == text || this is ViewGroup && children.any { it.findViewsWithText(text) }
 
+    @Test fun setupCoversAllGames() {
+        var left = false
+        show("setup", emptyMap(), keepAlive = KeepAlive(false, false), actions = Actions(leaveSetup = { left = true }), setupSeen = false)
+        compose.onNodeWithText("Genshin Impact").assertDoesNotExist()
+        compose.onNodeWithText("Not now").performScrollTo().performClick()
+        assertTrue(left)
+    }
+
+    @Test fun skippedSetupWaitsInTheMenu() {
+        show("phone-setup-skipped", claimed, keepAlive = KeepAlive(notifications = true, unrestricted = false))
+        compose.onNodeWithContentDescription("Menu, setup not finished").performClick()
+        compose.mainClock.advanceTimeBy(1000)
+        compose.onNodeWithText("Finish setup").performClick()
+        compose.mainClock.advanceTimeBy(1000)
+        compose.onNodeWithText("Open settings").assertIsDisplayed()
+        compose.onNodeWithText("Allow notifications").assertDoesNotExist() // already done
+        save("setup-half-done")
+    }
+
+    @Test fun finishedSetupLeavesNoTrace() {
+        show("phone-setup-done", claimed, setupSeen = false)
+        compose.onNodeWithText("Genshin Impact").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Menu").assertIsDisplayed()
+    }
+
+    @Test @Config(qualifiers = "w361dp-h399dp-420dpi") fun setupOnTheCoverScreen() = show("setup-flip7-cover", emptyMap(), keepAlive = KeepAlive(false, false), setupSeen = false)
+    @Test @Config(qualifiers = "w690dp-h829dp-420dpi") fun setupOnAnOpenFold() = show("setup-fold5-open", emptyMap(), keepAlive = KeepAlive(false, false), setupSeen = false)
+
+    @Test fun pausingKeepsTodaysClaim() {
+        show("phone-paused-claimed", claimed, paused = true)
+        compose.onNodeWithText("Primogem ×20 claimed today").assertIsDisplayed()
+        compose.onNodeWithText("Paused for all games", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Resume all check-ins").assertIsDisplayed()
+    }
+
     @Test fun pausedCanResume() {
         var paused = true
         show("phone-paused", emptyMap(), actions = Actions(setPaused = { paused = it }), paused = true)
-        compose.onNodeWithText("Resume check-ins").performClick()
+        compose.onNodeWithText("Resume all check-ins").performClick()
         assertFalse(paused)
     }
 

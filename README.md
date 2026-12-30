@@ -1,3 +1,5 @@
+<img src="docs/images/icon.png" width="96" alt="HoyoStamp icon: a golden seal with a check and a gem">
+
 # HoyoStamp: automatic HoYoLAB daily check-in for Android
 
 **Log in once. Get your HoYoLAB daily check-in rewards every day, without opening anything.**
@@ -17,7 +19,7 @@ You need a phone or tablet with Android 10 or newer, and your HoYoLAB email and 
 1. On your phone, open the [latest release](https://github.com/adistianto/hoyostamp/releases/latest) and tap the file ending in **.apk**.
 2. Open the downloaded file. Android will ask if you want to allow installing from your browser. This is normal for apps outside the Play Store.
 3. Open HoyoStamp and tap **Log in to HoYoLAB**.
-4. If you see **Keep check-ins running**, tap the buttons there. They stop Android from putting the app to sleep.
+4. On the **One last thing** screen, tap both buttons. They stop Android from putting the app to sleep, for all your games. Skipped it? Tap **⋮**, then **Finish setup**.
 
 That's it. You can close the app and forget about it.
 
@@ -59,7 +61,7 @@ We don't know of a rule that settles this, and can't promise anything. HoyoStamp
 Not at all. HoyoStamp notices and shows today as already claimed.
 
 **Can I pause it, or stop it?**
-Tap **⋮**, then **Pause check-ins**. Tap **Resume check-ins** whenever you like. To stop for good, tap **Log out** or uninstall the app.
+Tap **⋮**, then **Pause all check-ins**. It pauses every game, and the scene goes to sleep. Tap **Resume all check-ins** whenever you like. To stop for good, tap **Log out** or uninstall the app.
 
 **Why doesn't the stamp card show weekdays?**
 HoYoLAB counts how many days you've claimed this month, not which ones. The card works the same way, so slot 12 is your 12th reward.

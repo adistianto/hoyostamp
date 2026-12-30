@@ -14,8 +14,8 @@
     <string name="not_claimed">Not claimed yet</string>
     <string name="already_claimed">Already claimed today</string>
     <string name="reward_already_claimed">%1$s already claimed today</string>
-    <string name="paused">Paused. HoyoStamp won\'t check in until you resume.</string>
-    <string name="resume">Resume check-ins</string>
+    <string name="paused">Paused for all games. Nothing more is claimed until you resume.</string>
+    <string name="resume">Resume all check-ins</string>
     <string name="reward_claimed">%1$s claimed today</string>
     <string name="day">Day %1$d</string>
     <string name="needs_you">Needs you</string>
@@ -36,19 +36,25 @@
     <string name="try_again">Try again</string>
     <string name="no_browser">No app here can open HoYoLAB\'s website.</string>
 
-    <!-- Keep running -->
-    <string name="keep_title">Keep check-ins running</string>
-    <string name="keep_unused">Android pauses apps you don\'t open for months. On the next page, turn off the switch about unused apps.</string>
-    <string name="keep_unused_button">Open settings</string>
-    <string name="keep_notifications">Get told if HoYoLAB ever needs you to log in again.</string>
-    <string name="keep_notifications_button">Allow notifications</string>
+    <!-- Setup, right after login -->
+    <string name="setup_title">One last thing</string>
+    <string name="setup_text">Two phone settings keep check-ins running for all your games.</string>
+    <string name="setup_unused_title">Keep HoyoStamp awake</string>
+    <string name="setup_unused">Android pauses apps you don\'t open for months. On the next page, turn off the switch about unused apps.</string>
+    <string name="setup_unused_button">Open settings</string>
+    <string name="setup_alerts_title">Hear about problems</string>
+    <string name="setup_alerts">Get told if HoYoLAB ever needs you, for example to log in again.</string>
+    <string name="setup_alerts_button">Allow notifications</string>
+    <string name="setup_later">Not now</string>
 
     <!-- Menu and buttons -->
     <string name="menu">Menu</string>
+    <string name="menu_unfinished">Menu, setup not finished</string>
+    <string name="menu_finish_setup">Finish setup</string>
     <string name="open_hoyolab">Open HoYoLAB</string>
     <string name="menu_reward_news">Reward notifications</string>
     <string name="menu_widget">Add home screen widget</string>
-    <string name="menu_pause">Pause check-ins</string>
+    <string name="menu_pause">Pause all check-ins</string>
     <string name="menu_log_out">Log out</string>
     <string name="log_out_title">Log out?</string>
     <string name="log_out_text">Daily check-ins will stop until you log in again.</string>

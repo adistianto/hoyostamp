@@ -97,6 +97,7 @@ class CheckInTest {
 
         store.setRewardNews(true)
         store.setPaused(true)
+        store.setSetupSeen()
         store.logOut()
         assertEquals(Snapshot(rewardNews = true), store.snapshot()) // logging out keeps settings only
     }

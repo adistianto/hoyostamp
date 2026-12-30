@@ -53,7 +53,7 @@ fun StampCard(game: Game, date: LocalDate, days: Int, modifier: Modifier = Modif
     val measurer = rememberTextMeasurer(slots + 1)
     val shape = remember(game) { game.world.shape.toPath().asComposePath() }
     Surface(modifier, RoundedCornerShape(20.dp), colors.surface, shadowElevation = 6.dp) {
-        Column(Modifier.padding(14.dp), Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.padding(20.dp), Arrangement.spacedBy(12.dp)) {
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
                 Text(date.month.getDisplayName(FULL_STANDALONE, LocalConfiguration.current.locales[0]), style = MaterialTheme.typography.titleMediumEmphasized)
                 Text(stringResource(R.string.card_count, days, slots), style = MaterialTheme.typography.titleMedium)

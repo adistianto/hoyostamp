@@ -46,18 +46,25 @@ class DeviceTest {
         waitUntil("work cancelled") { !scheduled() }
     }
 
+    @Test fun pausingStopsAllWorkAndResumingStartsIt() {
+        store.logIn(Session("ltoken_v2=x; ltuid_v2=1", "agent"))
+        store.setSetupSeen()
+        openApp()
+        waitUntil("daily work") { scheduled() }
+        tap(R.string.menu_unfinished, R.string.menu)
+        tap(R.string.menu_pause)
+        waitUntil("work cancelled") { store.snapshot().paused && !scheduled() }
+        tap(R.string.resume)
+        waitUntil("daily work again") { !store.snapshot().paused && scheduled() }
+    }
+
     @Test fun loginCookieEndsUpInTheStore() {
         openApp()
         getInstrumentation().runOnMainSync {
             val cookies = CookieManager.getInstance()
             listOf("ltoken_v2=abc", "ltuid_v2=42", "cookie_token_v2=never").forEach { cookies.setCookie("https://www.hoyolab.com/", "$it; Domain=.hoyolab.com; Path=/; Secure; HttpOnly") }
         }
-        val screen = getInstrumentation().uiAutomation
-        waitUntil("login button") {
-            screen.rootInActiveWindow?.find(context.getString(R.string.log_in))?.let { node ->
-                generateSequence(node) { it.parent }.firstOrNull { it.isClickable }?.performAction(ACTION_CLICK)
-            } == true
-        }
+        tap(R.string.log_in)
         waitUntil("session stored") { store.session() != null }
         assertEquals("ltoken_v2=abc; ltuid_v2=42", store.session()?.cookie)
         waitUntil("browser cleared") { CookieManager.getInstance().getCookie("https://www.hoyolab.com/") == null }
@@ -66,9 +73,15 @@ class DeviceTest {
     // Not startActivitySync: it waits for the screen to stop moving, and the scenes never do.
     private fun openApp() = context.startActivity(Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
 
+    /** Taps the button with one of these labels, once it is there. */
+    private fun tap(vararg labels: Int) = waitUntil("button ${context.getString(labels[0])}") {
+        val node = labels.toList().firstNotNullOfOrNull { getInstrumentation().uiAutomation.rootInActiveWindow?.find(context.getString(it)) }
+        generateSequence(node) { it.parent }.firstOrNull { it.isClickable }?.performAction(ACTION_CLICK) == true
+    }
+
     // Compose does not answer findAccessibilityNodeInfosByText.
     private fun AccessibilityNodeInfo.find(label: String): AccessibilityNodeInfo? =
-        if (text?.toString() == label) this else (0 until childCount).firstNotNullOfOrNull { getChild(it)?.find(label) }
+        if (text?.toString() == label || contentDescription?.toString() == label) this else (0 until childCount).firstNotNullOfOrNull { getChild(it)?.find(label) }
 
     private fun scheduled() = WorkManager.getInstance(context).getWorkInfosForUniqueWork("check-in-daily").get().any { !it.state.isFinished }
 

@@ -47,19 +47,20 @@ class World(
 private fun world(
     light: Boolean, primary: Long, onPrimary: Long, surface: Long, onSurface: Long, shape: RoundedPolygon, type: Typography, @ArrayRes cheers: Int,
     scene: DrawScope.(Float) -> Unit,
-): World {
+) = World(light, scheme(light, primary, onPrimary, surface, onSurface), shape, type, cheers, scene)
+
+private fun scheme(light: Boolean, primary: Long, onPrimary: Long, surface: Long, onSurface: Long): ColorScheme {
     val p = Color(primary)
     val s = Color(surface)
     val on = Color(onSurface)
     val base = if (light) lightColorScheme() else darkColorScheme()
     val raised = lerp(s, p, 0.12f)
-    val colors = base.copy(
+    return base.copy(
         primary = p, onPrimary = Color(onPrimary), primaryContainer = lerp(s, p, 0.3f), onPrimaryContainer = on,
         secondaryContainer = lerp(s, p, 0.25f), onSecondaryContainer = on,
         background = s, onBackground = on, surface = s, onSurface = on, onSurfaceVariant = lerp(on, s, 0.2f),
         surfaceContainerLow = raised, surfaceContainer = raised, surfaceContainerHigh = raised, surfaceContainerHighest = raised,
     )
-    return World(light, colors, shape, type, cheers, scene)
 }
 
 /** One font, six voices: Google Sans Flex can change its weight, width and roundness. Body text stays in the phone's own font. */
@@ -79,6 +80,10 @@ private fun voice(weight: Int, width: Int = 100, roundness: Int = 0): Typography
         titleMediumEmphasized = base.titleMediumEmphasized.voiced(),
     )
 }
+
+/** HoyoStamp's own look, from its icon, for what concerns every game at once. */
+val brandColors = scheme(false, 0xFFFFC36B, 0xFF1A1747, 0xFF1A1747, 0xFFF3F1FF)
+val brandType = voice(weight = 700, roundness = 60)
 
 private val worlds = mapOf(
     Game.GENSHIN to world(true, 0xFF1F6F78, 0xFFFFFFFF, 0xFFFFF8E7, 0xFF23312F, MaterialShapes.Clover4Leaf, voice(weight = 600, roundness = 60), R.array.cheers_genshin, DrawScope::windyHills),

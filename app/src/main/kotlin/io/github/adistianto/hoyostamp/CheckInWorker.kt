@@ -32,6 +32,7 @@ class CheckInWorker(context: Context, params: WorkerParameters) : CoroutineWorke
     private val store = Store(context)
 
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
+        if (store.snapshot().paused) return@withContext Result.success()
         val session = store.session() ?: return@withContext Result.success()
         val claimed = mutableMapOf<Game, Stamp>()
         var changed = false

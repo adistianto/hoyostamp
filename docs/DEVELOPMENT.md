@@ -22,6 +22,10 @@ Kotlin, Jetpack Compose with Material 3 Expressive, WorkManager and Glance. Ther
 - **Every 4 hours, not at an exact time.** Finished games make no request, so repeats are free, and no alarm permission is needed.
 - **Scenes loop.** Time runs from 0 to 1 and wraps, so each motion must complete whole cycles. Only the visible scene animates. It redraws 30 times a second, not at the screen's full speed, to spare batteries and modest phones.
 - **One icon, one meaning.** `Stamp.icon` decides for the whole app and the widget: a check is claimed, a clock is waiting, bars are paused, and "!" always means the user must act.
+- **Motion explains a change.** Pausing puts the world to sleep, resuming stamps it again, and buttons slide in. At rest a paused scene draws nothing, and "remove animations" is respected.
+- **Paused never hides a claim.** Today's check stays, with a pause mark on it, because both are true.
+- **The icon is our own drawing.** Its gem only hints at in-game rewards; do not replace it with game artwork. Background, seals, check and gem are separate layers, so other platforms can reuse them.
+- **Spacing:** 8 within a group, 24 before a button, 32 between groups.
 - **Silence is a problem too.** If HoYoLAB gives no answer three times in a row, the game is marked and the user is told. Being offline does not count: the job waits for a connection.
 - **The stamp spins from an up or down stroke only.** Sideways strokes change the game.
 - **The stamp card counts, like HoYoLAB does.** HoYoLAB reports how many days were claimed, not which. A make-up check-in should simply add one.

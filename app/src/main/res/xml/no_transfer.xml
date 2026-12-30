@@ -1,0 +1,3 @@
+<data-extraction-rules>
+    <device-transfer><exclude domain="sharedpref" /></device-transfer>
+</data-extraction-rules>

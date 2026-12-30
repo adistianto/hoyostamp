@@ -1,0 +1,63 @@
+# How HoyoStamp is built
+
+Kotlin, Jetpack Compose with Material 3 Expressive, WorkManager and Glance. There is no server.
+
+| File | What it does |
+|---|---|
+| `CheckIn.kt` | Games, requests, and what HoYoLAB's answers mean |
+| `Store.kt` | Encrypted session, settings and the latest stamp per game |
+| `CheckInWorker.kt` | Background schedule and notifications |
+| `HoyolabPage.kt` | HoYoLAB's website, for login and CAPTCHAs |
+| `World.kt` | Colours, stamp shape and animated scene per game |
+| `Screen.kt` | The interface, for every screen size |
+| `StampCard.kt` | The monthly card behind each stamp |
+| `StampWidget.kt` | The home screen widget |
+| `MainActivity.kt` | Connects the above |
+
+## Decisions worth knowing
+
+- **Direct requests, not page automation.** Hidden web pages are heavy and break often. HoYoLAB's website is used only for login and CAPTCHAs.
+- **A CAPTCHA demand arrives with a success code.** `parseSign` checks for it first, or a blocked check-in would look claimed.
+- **Least privilege.** Only the cookies needed to check in are stored. The one that can redeem codes is dropped.
+- **Every 4 hours, not at an exact time.** Finished games make no request, so repeats are free, and no alarm permission is needed.
+- **Scenes loop.** Time runs from 0 to 1 and wraps, so each motion must complete whole cycles. Only the visible scene animates.
+- **The stamp card counts, like HoYoLAB does.** HoYoLAB reports how many days were claimed, not which. A made-up day simply adds one.
+- **One font, six voices.** Headings use one variable font with different weight, width and roundness per game. The games' own fonts are not licensed for this.
+- **Endpoints are unofficial** and can change without notice. They all live in the `Game` enum.
+
+## Build and test
+
+Needs JDK 21 and the Android SDK (platform 37.2).
+
+```bash
+./gradlew assembleDebug
+```
+
+```bash
+./gradlew testDebugUnitTest
+```
+
+The tests also draw every screen into `app/build/screens`, including Galaxy Z Flip7 and Z Fold5 sizes, open and half folded.
+
+With a device or emulator attached, this checks encryption, scheduling and login. It logs HoyoStamp out on that device.
+
+```bash
+./gradlew connectedDebugAndroidTest
+```
+
+## Release
+
+Android accepts an update only if it is signed with the same key as the installed app. Create the key once, **back it up, and never commit it**.
+
+```bash
+keytool -genkeypair -keystore hoyostamp.keystore -alias hoyostamp -keyalg RSA -keysize 4096 -validity 10000
+```
+
+In the repository on GitHub, open Settings, then Secrets and variables, then Actions. Add:
+
+| Secret | Value |
+|---|---|
+| `KEYSTORE_BASE64` | Output of `base64 -w0 hoyostamp.keystore` (on a Mac: `base64 -i hoyostamp.keystore`) |
+| `KEYSTORE_PASSWORD` | The password you chose |
+
+Raise `versionCode` and `versionName` in `app/build.gradle.kts`, then push a tag such as `v1.0`. GitHub builds the APK and publishes the release.

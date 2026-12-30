@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.graphics.Bitmap
 import android.os.Message
 import android.webkit.CookieManager
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
 import android.webkit.WebStorage
 import android.webkit.WebView
@@ -12,16 +13,19 @@ import android.widget.FrameLayout
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -57,6 +61,7 @@ fun clearBrowser() {
 @Composable
 fun HoyolabPage(session: Session?, onClose: (Session?) -> Unit) {
     var host by remember { mutableStateOf("") }
+    var progress by remember { mutableIntStateOf(0) }
     var frame by remember { mutableStateOf<FrameLayout?>(null) }
     fun top() = frame?.children?.lastOrNull() as WebView?
     fun close() {
@@ -87,6 +92,7 @@ fun HoyolabPage(session: Session?, onClose: (Session?) -> Unit) {
             navigationIcon = { IconButton(::close) { Icon(painterResource(R.drawable.ic_close), stringResource(R.string.close)) } },
             actions = { if (session != null) TextButton(::close) { Text(stringResource(R.string.done)) } },
         )
+        if (progress < 100) LinearProgressIndicator({ progress / 100f }, Modifier.fillMaxWidth())
         AndroidView(
             modifier = Modifier.weight(1f),
             factory = { context ->
@@ -104,6 +110,12 @@ fun HoyolabPage(session: Session?, onClose: (Session?) -> Unit) {
                             host = url.toUri().host.orEmpty()
                         }
 
+                        // Phones low on memory kill the browser. Without this, Android would close the whole app too.
+                        override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                            view.post { if (frame != null) onClose(null) }
+                            return true
+                        }
+
                         // Login finishes without a page load, so look for the cookie on every request the page makes.
                         override fun onLoadResource(view: WebView, url: String) {
                             if (session == null && sessionCookie(CookieManager.getInstance().getCookie(Game.GENSHIN.api)) != null) {
@@ -112,6 +124,10 @@ fun HoyolabPage(session: Session?, onClose: (Session?) -> Unit) {
                         }
                     }
                     web.webChromeClient = object : WebChromeClient() {
+                        override fun onProgressChanged(view: WebView, percent: Int) {
+                            progress = percent
+                        }
+
                         override fun onCreateWindow(view: WebView, isDialog: Boolean, isUserGesture: Boolean, result: Message): Boolean {
                             (result.obj as WebView.WebViewTransport).webView = addWeb()
                             result.sendToTarget()

@@ -8,46 +8,51 @@
     <string name="welcome_note">This opens HoYoLAB\'s own login page. Google sign-in doesn\'t work inside apps like this one, so use your HoYoLAB email and password. HoyoStamp is made by a fan and isn\'t connected to HoYoverse. Using it is at your own risk.</string>
 
     <!-- Today's status -->
-    <string name="checking_in">Checking in. If you\'re offline, this waits for a connection.</string>
-    <string name="waiting_today">Not stamped yet today. HoyoStamp will do it by itself.</string>
+    <string name="checking_in">Checking in…</string>
+    <string name="waiting_today">Not claimed yet today. HoyoStamp will do it by itself when you\'re online.</string>
     <string name="claimed_today">Claimed today</string>
-    <string name="already_claimed">Already claimed today. Nice one!</string>
-    <string name="reward_already_claimed">%1$s, already claimed. Nice one!</string>
+    <string name="not_claimed">Not claimed yet</string>
+    <string name="already_claimed">Already claimed today</string>
+    <string name="reward_already_claimed">%1$s already claimed today</string>
     <string name="paused">Paused. HoyoStamp won\'t check in until you resume.</string>
     <string name="resume">Resume check-ins</string>
     <string name="reward_claimed">%1$s claimed today</string>
     <string name="day">Day %1$d</string>
-    <string name="stamped">Stamped</string>
-    <string name="not_stamped">Not stamped yet</string>
     <string name="needs_you">Needs you</string>
+    <string name="no_characters">No characters found on this HoYoLAB account. Play on another one? Tap ⋮ and log out, then log in with that account.</string>
     <string name="show_card">Show this month\'s stamp card</string>
     <string name="hide_card">Back to today\'s stamp</string>
     <string name="card_count">%1$d / %2$d</string>
+    <string name="perfect_month">Perfect month: every day claimed</string>
 
     <!-- Problems -->
     <string name="problem_title">Check-in needs you</string>
     <string name="problem_login">Your HoYoLAB login has expired. Please log in again.</string>
-    <string name="problem_captcha">HoYoLAB wants to check that you\'re human. Open it, check in once by hand, then tap Done.</string>
-    <string name="problem_error">HoYoLAB had a problem: %1$s</string>
+    <string name="problem_captcha">HoYoLAB wants to make sure you\'re human. Check in once on its page, then tap Done.</string>
+    <string name="problem_error">HoYoLAB couldn\'t check in: %1$s</string>
+    <string name="problem_no_answer">Can\'t reach HoYoLAB right now. HoyoStamp will keep trying.</string>
     <string name="log_in_again">Log in again</string>
-    <string name="open_hoyolab">Open HoYoLAB</string>
+    <string name="check_in_by_hand">Check in by hand</string>
     <string name="try_again">Try again</string>
     <string name="no_browser">No app here can open HoYoLAB\'s website.</string>
 
     <!-- Keep running -->
-    <string name="keep_title">So you never have to come back</string>
+    <string name="keep_title">Keep check-ins running</string>
     <string name="keep_unused">Android pauses apps you don\'t open for months. On the next page, turn off the switch about unused apps.</string>
-    <string name="keep_unused_button">Open setting</string>
+    <string name="keep_unused_button">Open settings</string>
     <string name="keep_notifications">Get told if HoYoLAB ever needs you to log in again.</string>
     <string name="keep_notifications_button">Allow notifications</string>
 
     <!-- Menu and buttons -->
     <string name="menu">Menu</string>
-    <string name="menu_check_now">Check in now</string>
-    <string name="menu_reward_news">Tell me what I got</string>
+    <string name="open_hoyolab">Open HoYoLAB</string>
+    <string name="menu_reward_news">Reward notifications</string>
     <string name="menu_widget">Add home screen widget</string>
     <string name="menu_pause">Pause check-ins</string>
     <string name="menu_log_out">Log out</string>
+    <string name="log_out_title">Log out?</string>
+    <string name="log_out_text">Daily check-ins will stop until you log in again.</string>
+    <string name="cancel">Cancel</string>
     <string name="close">Close</string>
     <string name="done">Done</string>
 
@@ -55,17 +60,18 @@
     <string name="channel_problems">Check-in needs you</string>
     <string name="channel_rewards">Daily rewards</string>
     <plurals name="rewards_title">
-        <item quantity="one">%d daily reward stamped</item>
-        <item quantity="other">%d daily rewards stamped</item>
+        <item quantity="one">%d daily reward claimed</item>
+        <item quantity="other">%d daily rewards claimed</item>
     </plurals>
 
     <!-- Widget -->
-    <string name="widget_label">Today\'s stamps</string>
+    <string name="widget_label">Today\'s check-ins</string>
     <string name="widget_log_in">Tap to log in</string>
     <string name="widget_paused">Check-ins are paused</string>
     <string name="widget_waiting">Waiting for the first check-in</string>
-    <string name="widget_all_done">All stamped today</string>
-    <string name="widget_progress">%1$d of %2$d stamped today</string>
+    <string name="widget_no_characters">No characters found</string>
+    <string name="widget_all_done">All claimed today</string>
+    <string name="widget_progress">%1$d of %2$d claimed today</string>
 
     <!-- One line per day, in turn. Add as many as you like. -->
     <string-array name="cheers_genshin">

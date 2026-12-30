@@ -26,6 +26,8 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -56,7 +58,8 @@ fun StampCard(game: Game, date: LocalDate, days: Int, modifier: Modifier = Modif
                 Text(date.month.getDisplayName(FULL_STANDALONE, LocalConfiguration.current.locales[0]), style = MaterialTheme.typography.titleMediumEmphasized)
                 Text(stringResource(R.string.card_count, days, slots), style = MaterialTheme.typography.titleMedium)
             }
-            Canvas(Modifier.fillMaxSize()) {
+            val perfect = stringResource(R.string.perfect_month)
+            Canvas(Modifier.fillMaxSize().semantics { if (days >= slots) contentDescription = perfect }) {
                 val cell = Size(size.width / 7, size.height / 5)
                 val r = min(cell.width, cell.height) * 0.44f
                 for (slot in 0 until slots) {

@@ -2,6 +2,7 @@ package io.github.adistianto.hoyostamp
 
 import android.Manifest
 import android.app.Activity
+import android.appwidget.AppWidgetManager
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -32,6 +33,7 @@ import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.updateAll
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import kotlinx.coroutines.launch
 
@@ -70,18 +72,19 @@ class MainActivity : ComponentActivity() {
                 HoyoStampTheme(Game.STAR_RAIL) {
                     HoyolabPage(current) { session ->
                         browsing = false
-                        if (session != null) store.logIn(session)
-                        if (store.snapshot().loggedIn) CheckInWorker.start(context)
+                        // Unchanged after a CAPTCHA, so today's stamps stay.
+                        if (session != null && session.cookie != current?.cookie) store.logIn(session)
+                        if (store.snapshot().loggedIn) CheckInWorker.start(context, again = true)
                     }
                 }
             } else {
                 HoyoStamp(
                     state = state,
-                    running = work.any { !it.state.isFinished },
+                    running = work.any { it.state == WorkInfo.State.RUNNING },
                     keepAlive = keepAlive,
                     actions = Actions(
                         logIn = { browsing = true },
-                        checkNow = { CheckInWorker.start(context) },
+                        tryAgain = { CheckInWorker.start(context, again = true) },
                         allowNotifications = ::allowNotifications,
                         setRewardNews = { on ->
                             store.setRewardNews(on)
@@ -94,7 +97,10 @@ class MainActivity : ComponentActivity() {
                         },
                         visitHoyolab = ::visitHoyolab,
                         stayAwake = { openSettings.launch(IntentCompat.createManageUnusedAppRestrictionsIntent(context, packageName)) },
-                        addWidget = { scope.launch { GlanceAppWidgetManager(context).requestPinGlanceAppWidget(StampWidgetReceiver::class.java) } },
+                        addWidget = {
+                            scope.launch { GlanceAppWidgetManager(context).requestPinGlanceAppWidget(StampWidgetReceiver::class.java) }
+                            Unit
+                        }.takeIf { AppWidgetManager.getInstance(context).isRequestPinAppWidgetSupported },
                         logOut = {
                             CheckInWorker.stop(context)
                             store.logOut()

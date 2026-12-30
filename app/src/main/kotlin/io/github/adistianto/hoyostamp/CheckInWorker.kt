@@ -34,25 +34,23 @@ class CheckInWorker(context: Context, params: WorkerParameters) : CoroutineWorke
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         val session = store.session() ?: return@withContext Result.success()
         val claimed = mutableMapOf<Game, Stamp>()
-        val complete = checkInAll(session, store.snapshot().stamps, realHttp) { game, stamp ->
-            if (isStopped) return@checkInAll // the user logged out
+        var changed = false
+        val lastTry = runAttemptCount >= 2 // about two minutes after the first
+        val complete = checkInAll(session, store.snapshot().stamps, lastTry, realHttp) { game, stamp ->
+            if (isStopped) return@checkInAll // paused or logged out
             store.save(game, stamp)
+            changed = true
             if (stamp.status == Status.CLAIMED) claimed[game] = stamp
         }
-        StampWidget().updateAll(applicationContext)
+        if (changed) StampWidget().updateAll(applicationContext)
         notifyProblems()
         if (claimed.isNotEmpty() && store.snapshot().rewardNews) notifyRewards(claimed)
         if (complete) Result.success() else Result.retry()
     }
 
     private fun notifyProblems() {
-        val problems = store.snapshot().stamps.filterValues { it.date == today() && !it.done }
-        if (problems.isEmpty()) return NotificationManagerCompat.from(applicationContext).cancel(PROBLEMS)
-        val text = if (problems.values.any { it.status == Status.LOGIN }) {
-            applicationContext.getString(R.string.problem_login)
-        } else {
-            problems.entries.joinToString("\n") { (game, stamp) -> "${game.title}: ${stamp.problem(applicationContext.resources)}" }
-        }
+        val text = store.snapshot().stamps.problems(applicationContext.resources)
+            ?: return NotificationManagerCompat.from(applicationContext).cancel(PROBLEMS)
         if (canNotify() && store.shouldNotify("${today()} $text")) {
             notify(PROBLEMS, R.string.channel_problems, NotificationManager.IMPORTANCE_DEFAULT, R.drawable.ic_alert, applicationContext.getString(R.string.problem_title), text)
         }
@@ -93,11 +91,15 @@ class CheckInWorker(context: Context, params: WorkerParameters) : CoroutineWorke
         private const val DAILY = "check-in-daily"
         private val online = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
 
-        /** Runs now, and keeps the background schedule alive. A run with nothing left to claim makes no request. */
-        fun start(context: Context) {
+        /**
+         * Runs now, and keeps the background schedule alive. A run with nothing left to claim makes no request.
+         * [again] skips the wait after a failed run.
+         */
+        fun start(context: Context, again: Boolean = false) {
             val work = WorkManager.getInstance(context)
             work.enqueueUniqueWork(
-                NOW, ExistingWorkPolicy.KEEP, OneTimeWorkRequestBuilder<CheckInWorker>().setConstraints(online).build(),
+                NOW, if (again) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP,
+                OneTimeWorkRequestBuilder<CheckInWorker>().setConstraints(online).build(),
             )
             work.enqueueUniquePeriodicWork(
                 DAILY, ExistingPeriodicWorkPolicy.KEEP,
@@ -114,9 +116,17 @@ class CheckInWorker(context: Context, params: WorkerParameters) : CoroutineWorke
     }
 }
 
+/** One message for everything that needs the user today, or null when nothing does. */
+fun Map<Game, Stamp>.problems(resources: Resources): String? {
+    val problems = filterValues { it.needsYou }
+    if (problems.values.any { it.status == Status.LOGIN }) return resources.getString(R.string.problem_login)
+    return problems.entries.joinToString("\n") { (game, stamp) -> "${game.title}: ${stamp.problem(resources)}" }.ifEmpty { null }
+}
+
 fun Stamp.problem(resources: Resources): String = when (status) {
-    Status.CLAIMED, Status.ALREADY_CLAIMED, Status.NOT_PLAYED -> ""
+    Status.CLAIMED, Status.ALREADY_CLAIMED -> ""
+    Status.NOT_PLAYED -> resources.getString(R.string.no_characters)
     Status.LOGIN -> resources.getString(R.string.problem_login)
     Status.CAPTCHA -> resources.getString(R.string.problem_captcha)
-    Status.ERROR -> resources.getString(R.string.problem_error, error)
+    Status.ERROR -> if (error.isEmpty()) resources.getString(R.string.problem_no_answer) else resources.getString(R.string.problem_error, error)
 }

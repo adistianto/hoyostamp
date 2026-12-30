@@ -17,7 +17,7 @@ You need a phone or tablet with Android 10 or newer, and your HoYoLAB email and 
 1. On your phone, open the [latest release](https://github.com/adistianto/hoyostamp/releases/latest) and tap the file ending in **.apk**.
 2. Open the downloaded file. Android will ask if you want to allow installing from your browser. This is normal for apps outside the Play Store.
 3. Open HoyoStamp and tap **Log in to HoYoLAB**.
-4. If you see **So you never have to come back**, tap the buttons there. They stop Android from putting the app to sleep.
+4. If you see **Keep check-ins running**, tap the buttons there. They stop Android from putting the app to sleep.
 
 That's it. You can close the app and forget about it.
 
@@ -26,8 +26,8 @@ That's it. You can close the app and forget about it.
 - **Checks in for you** every day. If your phone was off or offline, it catches up when it can.
 - **Skips games you don't play**, and picks up new ones when you start them.
 - **Tells you if something is wrong**, for example when HoYoLAB asks you to log in again.
-- **Tells you what you got**, if you like. Turn on **Tell me what I got** in the menu (⋮).
-- **Fills a stamp card.** Tap today's stamp to turn it over and see your month, like a Japanese stamp card (スタンプカード). Never miss a day and see what happens.
+- **Tells you what you got**, if you like. Turn on **Reward notifications** in the menu (⋮).
+- **Fills a stamp card.** Tap today's stamp to turn it over and see your month, like a Japanese stamp card (スタンプカード). Never miss a day and see what happens. Bored? Give the stamp a spin.
 - **Shows today's rewards on your home screen** with a widget.
 - **Fits your screen**, from small cover screens to foldables, tablets and laptops.
 
@@ -46,7 +46,7 @@ encryption, stays on your phone, and is only ever sent to HoYoLAB.
 No. Google blocks its sign-in inside apps like this. If you normally use Google, set a password for your account on HoYoLAB first.
 
 **It says HoYoLAB wants to check that I'm human.**
-That happens now and then. Tap **Open HoYoLAB**, check in once by hand, then tap **Done**.
+That happens now and then. Tap **Check in by hand**, check in once on HoYoLAB's page, then tap **Done**.
 
 **It stopped working after a while.**
 Open the app and follow anything it asks. Some phones close background apps aggressively. [Don't kill my app](https://dontkillmyapp.com)

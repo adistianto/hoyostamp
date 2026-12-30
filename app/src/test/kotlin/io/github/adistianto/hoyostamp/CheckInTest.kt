@@ -57,12 +57,28 @@ class CheckInTest {
     @Test fun oneOfflineGameDoesNotStopTheRest() {
         val stamps = mutableMapOf<Game, Stamp>()
         val flaky = Http { url, _, _ -> if (url.startsWith(Game.ZENLESS.api)) throw IOException() else 200 to """{"retcode":0,"data":null}""" }
-        assertFalse(checkInAll(session, stamps, flaky, stamps::put))
+        assertFalse(checkInAll(session, stamps, false, flaky, stamps::put))
         assertEquals(Game.entries - Game.ZENLESS, stamps.keys.toList())
 
         val asked = mutableListOf<String>()
-        assertTrue(checkInAll(session, stamps, { url, _, _ -> asked += url; 200 to """{"retcode":-10002}""" }, stamps::put))
+        assertTrue(checkInAll(session, stamps, false, { url, _, _ -> asked += url; 200 to """{"retcode":-10002}""" }, stamps::put))
         assertEquals(listOf("${Game.ZENLESS.api}/sign?lang=en-us"), asked)
+    }
+
+    @Test fun silentServerBecomesAProblem() {
+        val stamps = mutableMapOf<Game, Stamp>()
+        assertTrue(checkInAll(session, stamps, true, { _, _, _ -> throw IOException() }, stamps::put))
+        assertTrue(stamps.values.all { it.needsYou })
+    }
+
+    @Test fun tellsOnlyWhatNeedsTheUser() {
+        val resources = RuntimeEnvironment.getApplication().resources
+        val fine = mapOf(Game.GENSHIN to Stamp(today(), Status.CLAIMED), Game.THEMIS to Stamp(today(), Status.NOT_PLAYED))
+        assertNull(fine.problems(resources))
+        assertNull(mapOf(Game.GENSHIN to Stamp(today().minusDays(1), Status.ERROR)).problems(resources))
+        assertTrue((fine + (Game.ZENLESS to Stamp(today(), Status.CAPTCHA))).problems(resources)!!.startsWith("Zenless Zone Zero: "))
+        val expired = Game.entries.associateWith { Stamp(today(), Status.LOGIN) }
+        assertEquals(resources.getString(R.string.problem_login), expired.problems(resources)) // once, not six times
     }
 
     @Test fun keepsOnlySessionCookies() {

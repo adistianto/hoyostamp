@@ -23,12 +23,15 @@ enum class Status { CLAIMED, ALREADY_CLAIMED, NOT_PLAYED, LOGIN, CAPTCHA, ERROR 
 data class Stamp(
     val date: LocalDate,
     val status: Status,
+    /** What HoYoLAB said. Empty when it did not answer. */
     val error: String = "",
     val reward: String = "",
     val days: Int = 0,
 ) {
     val claimed get() = status == Status.CLAIMED || status == Status.ALREADY_CLAIMED
     val done get() = claimed || status == Status.NOT_PLAYED
+    val claimedToday get() = claimed && date == today()
+    val needsYou get() = !done && date == today()
 }
 
 /** Check-in resets at midnight UTC+8. */
@@ -93,15 +96,18 @@ private fun parseSign(json: JSONObject, date: LocalDate): Stamp {
     if (risk != null && (risk.optBoolean("is_risk") || risk.optInt("risk_code") != 0)) return Stamp(date, Status.CAPTCHA)
     return when (val retcode = json.getInt("retcode")) {
         0 -> Stamp(date, Status.CLAIMED)
-        -5003 -> Stamp(date, Status.ALREADY_CLAIMED) // by hand, or on another device
+        -5003 -> Stamp(date, Status.ALREADY_CLAIMED) // by hand, on another device, or by a request whose answer got lost
         -10002 -> Stamp(date, Status.NOT_PLAYED)
         -100 -> Stamp(date, Status.LOGIN)
         else -> Stamp(date, Status.ERROR, "${json.optString("message")} ($retcode)")
     }
 }
 
-/** Checks in every game not done today. Returns false when something should be retried soon. */
-fun checkInAll(session: Session, stamps: Map<Game, Stamp>, http: Http, save: (Game, Stamp) -> Unit): Boolean {
+/**
+ * Checks in every game not done today. Returns false when something should be retried soon.
+ * On the [lastTry] a game that still gets no answer is saved as a problem, so the user hears about it.
+ */
+fun checkInAll(session: Session, stamps: Map<Game, Stamp>, lastTry: Boolean, http: Http, save: (Game, Stamp) -> Unit): Boolean {
     val date = today()
     var complete = true
     for (game in Game.entries) {
@@ -109,7 +115,7 @@ fun checkInAll(session: Session, stamps: Map<Game, Stamp>, http: Http, save: (Ga
         try {
             save(game, checkIn(game, session, date, http))
         } catch (_: IOException) {
-            complete = false
+            if (lastTry) save(game, Stamp(date, Status.ERROR)) else complete = false
         }
     }
     return complete

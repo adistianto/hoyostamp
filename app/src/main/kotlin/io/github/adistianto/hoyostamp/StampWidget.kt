@@ -1,6 +1,8 @@
 package io.github.adistianto.hoyostamp
 
 import android.content.Context
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.ColorFilter
@@ -9,6 +11,7 @@ import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
 import androidx.glance.Image
 import androidx.glance.ImageProvider
+import androidx.glance.LocalContext
 import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
@@ -29,10 +32,17 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 
 class StampWidget : GlanceAppWidget() {
-    override suspend fun provideGlance(context: Context, id: GlanceId) = provideContent {
-        val state = Store(context).snapshot()
+    override suspend fun provideGlance(context: Context, id: GlanceId) {
+        val store = Store(context)
+        val first = store.snapshot()
+        provideContent { Content(store.snapshots.collectAsState(first).value) }
+    }
+
+    @Composable
+    private fun Content(state: Snapshot) {
+        val context = LocalContext.current
         val games = state.stamps.filterValues { it.status != Status.NOT_PLAYED }.toList()
-        val claimed = games.count { (_, s) -> s.done && s.date == today() }
+        val claimed = games.count { (_, stamp) -> stamp.claimedToday }
         val open = GlanceModifier.clickable(actionStartActivity<MainActivity>())
         GlanceTheme {
             Scaffold(modifier = open, horizontalPadding = 16.dp) {
@@ -42,6 +52,7 @@ class StampWidget : GlanceAppWidget() {
                             when {
                                 !state.loggedIn -> context.getString(R.string.widget_log_in)
                                 state.paused -> context.getString(R.string.widget_paused)
+                                state.stamps.isNotEmpty() && games.isEmpty() -> context.getString(R.string.widget_no_characters)
                                 games.isEmpty() -> context.getString(R.string.widget_waiting)
                                 claimed == games.size -> context.getString(R.string.widget_all_done)
                                 else -> context.getString(R.string.widget_progress, claimed, games.size)
@@ -51,13 +62,13 @@ class StampWidget : GlanceAppWidget() {
                         )
                     }
                     items(games) { (game, stamp) ->
-                        val done = stamp.done && stamp.date == today()
+                        val done = stamp.claimedToday
                         Row(open.padding(vertical = 4.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Image(
-                                ImageProvider(if (done) R.drawable.ic_check else R.drawable.ic_alert),
-                                context.getString(if (done) R.string.claimed_today else R.string.not_stamped),
+                                ImageProvider(stamp.icon(state.paused)),
+                                context.getString(if (done) R.string.claimed_today else R.string.not_claimed),
                                 GlanceModifier.size(18.dp),
-                                colorFilter = ColorFilter.tint(if (done) GlanceTheme.colors.primary else GlanceTheme.colors.error),
+                                colorFilter = ColorFilter.tint(if (stamp.needsYou) GlanceTheme.colors.error else GlanceTheme.colors.primary),
                             )
                             Spacer(GlanceModifier.width(8.dp))
                             Text(

@@ -1,18 +1,37 @@
 package io.github.adistianto.hoyostamp
 
+import android.appwidget.AppWidgetHostView
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.view.View
+import android.view.ViewGroup
+import android.widget.TextView
 import androidx.compose.material3.adaptive.HingeInfo
 import androidx.compose.material3.adaptive.Posture
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.percentOffset
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import androidx.core.view.children
+import androidx.glance.ExperimentalGlanceApi
+import androidx.glance.appwidget.compose
 import java.io.File
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -22,6 +41,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowLooper
 
 /** Draws every screen at phone, foldable and laptop sizes into app/build/screens for a look by eye. */
 @RunWith(RobolectricTestRunner::class)
@@ -44,9 +64,9 @@ class ScreenTest {
         save(name)
     }
 
-    private fun save(name: String) {
+    private fun save(name: String, image: Bitmap = compose.onRoot().captureToImage().asAndroidBitmap()) {
         val file = File("build/screens/$name.png").apply { parentFile!!.mkdirs() }
-        file.outputStream().use { compose.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it) }
+        file.outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     @Test fun welcome() = show("welcome", emptyMap(), loggedIn = false)
@@ -60,9 +80,53 @@ class ScreenTest {
     @Test fun problemOffersTheFix() {
         var opened = false
         show("phone-captcha", claimed + (Game.GENSHIN to Stamp(today(), Status.CAPTCHA)), keepAlive = KeepAlive(false, false), actions = Actions(logIn = { opened = true }))
-        compose.onNodeWithText("Open HoYoLAB").performScrollTo().performClick()
+        compose.onNodeWithText("Check in by hand").performScrollTo().performClick()
         assertTrue(opened)
     }
+
+    @Test fun opensOnTheGameThatNeedsYou() {
+        show("phone-error", claimed + (Game.ZENLESS to Stamp(today(), Status.ERROR)))
+        compose.onNodeWithText("Try again").assertIsDisplayed()
+    }
+
+    @Test fun noCharactersIsNotAClaim() {
+        show("phone-no-characters", Game.entries.associateWith { Stamp(today(), Status.NOT_PLAYED) })
+        compose.onNodeWithText("No characters found", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Claimed today").assertDoesNotExist()
+    }
+
+    @Test fun loggingOutAsksFirst() {
+        var out = false
+        show("phone-waiting", emptyMap(), actions = Actions(logOut = { out = true }))
+        compose.onNodeWithContentDescription("Menu").performClick()
+        compose.mainClock.advanceTimeBy(1000)
+        compose.onNodeWithText("Log out").performClick()
+        compose.mainClock.advanceTimeBy(1000)
+        assertFalse(out)
+        compose.onNode(hasText("Log out") and hasAnyAncestor(isDialog())).performClick()
+        compose.mainClock.advanceTimeBy(1000)
+        assertTrue(out)
+    }
+
+    @OptIn(ExperimentalGlanceApi::class)
+    @Test fun widget() {
+        val context = RuntimeEnvironment.getApplication()
+        context.getSharedPreferences("hoyostamp", 0).edit().putString("cookie", "x").commit() // no Keystore here to log in with
+        val store = Store(context)
+        (claimed + (Game.ZENLESS to Stamp(today(), Status.CAPTCHA)) - Game.PETIT_PLANET).forEach(store::save)
+        val views = runBlocking { StampWidget().compose(context, size = DpSize(240.dp, 200.dp)) }
+        val drawn = views.apply(context, AppWidgetHostView(context))
+        ShadowLooper.idleMainLooper()
+        drawn.measure(View.MeasureSpec.makeMeasureSpec(480, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY))
+        drawn.layout(0, 0, 480, 400)
+        val image = Bitmap.createBitmap(480, 400, Bitmap.Config.ARGB_8888)
+        drawn.draw(Canvas(image))
+        save("widget", image)
+        assertTrue(drawn.findViewsWithText("4 of 5 claimed today"))
+    }
+
+    private fun View.findViewsWithText(text: String): Boolean =
+        this is TextView && this.text.toString() == text || this is ViewGroup && children.any { it.findViewsWithText(text) }
 
     @Test fun pausedCanResume() {
         var paused = true
@@ -73,7 +137,25 @@ class ScreenTest {
 
     @Test fun claimedByHand() {
         show("phone-already", claimed.mapValues { it.value.copy(status = Status.ALREADY_CLAIMED) })
-        compose.onNodeWithText("Primogem ×20, already claimed. Nice one!").assertIsDisplayed()
+        compose.onNodeWithText("Primogem ×20 already claimed today").assertIsDisplayed()
+    }
+
+    @Test fun spinningTheStampStaysOnThePage() {
+        show("phone-spin", claimed)
+        val stamp = compose.onNodeWithText("Day 12")
+        stamp.performTouchInput { swipe(percentOffset(0.9f, 0.3f), percentOffset(0.85f, 0.8f), 120) }
+        compose.mainClock.advanceTimeBy(100)
+        save("phone-spinning")
+        compose.mainClock.advanceTimeBy(8000)
+        save("phone-spun")
+        compose.onNodeWithText("Genshin Impact").assertIsDisplayed()
+        val (before, after) = listOf("phone-spinning", "phone-spun").map { File("build/screens/$it.png").readBytes() }
+        assertFalse(before.contentEquals(after))
+        stamp.assertIsDisplayed() // a spin is not a tap: the card stays hidden
+
+        stamp.performTouchInput { swipeLeft() }
+        compose.mainClock.advanceTimeBy(2000)
+        compose.onNodeWithText("Honkai: Star Rail").assertIsDisplayed()
     }
 
     @Test fun tappingTheStampShowsTheCard() = card("card", days = 12)

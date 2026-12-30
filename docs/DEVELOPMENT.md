@@ -20,8 +20,11 @@ Kotlin, Jetpack Compose with Material 3 Expressive, WorkManager and Glance. Ther
 - **A CAPTCHA demand arrives with a success code.** `parseSign` checks for it first, or a blocked check-in would look claimed.
 - **Least privilege.** Only the cookies needed to check in are stored. The one that can redeem codes is dropped.
 - **Every 4 hours, not at an exact time.** Finished games make no request, so repeats are free, and no alarm permission is needed.
-- **Scenes loop.** Time runs from 0 to 1 and wraps, so each motion must complete whole cycles. Only the visible scene animates.
-- **The stamp card counts, like HoYoLAB does.** HoYoLAB reports how many days were claimed, not which. A made-up day simply adds one.
+- **Scenes loop.** Time runs from 0 to 1 and wraps, so each motion must complete whole cycles. Only the visible scene animates. It redraws 30 times a second, not at the screen's full speed, to spare batteries and modest phones.
+- **One icon, one meaning.** `Stamp.icon` decides for the whole app and the widget: a check is claimed, a clock is waiting, bars are paused, and "!" always means the user must act.
+- **Silence is a problem too.** If HoYoLAB gives no answer three times in a row, the game is marked and the user is told. Being offline does not count: the job waits for a connection.
+- **The stamp spins from an up or down stroke only.** Sideways strokes change the game.
+- **The stamp card counts, like HoYoLAB does.** HoYoLAB reports how many days were claimed, not which. A make-up check-in should simply add one.
 - **One font, six voices.** Headings use one variable font with different weight, width and roundness per game. The games' own fonts are not licensed for this.
 - **Endpoints are unofficial** and can change without notice. They all live in the `Game` enum.
 

@@ -18,8 +18,8 @@ You need a phone or tablet with Android 10 or newer, and your HoYoLAB email and 
 
 1. On your phone, open the [latest release](https://github.com/adistianto/hoyostamp/releases/latest) and tap the file ending in **.apk**.
 2. Open the downloaded file. Android will ask if you want to allow installing from your browser. This is normal for apps outside the Play Store.
-3. Open HoyoStamp and tap **Log in to HoYoLAB**.
-4. On the **One last thing** screen, tap both buttons. They stop Android from putting the app to sleep, for all your games. Skipped it? Tap **⋮**, then **Finish setup**.
+3. Open HoyoStamp and tap **Log in to HoYoLAB**. If HoYoLAB asks which games you like, pick any. It makes no difference here.
+4. On the **You're in!** screen, tap both buttons. They stop Android from putting the app to sleep, for all your games. Skipped it? Tap **⋮**, then **Finish setup**.
 
 That's it. You can close the app and forget about it.
 

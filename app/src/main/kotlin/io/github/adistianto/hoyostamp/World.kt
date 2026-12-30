@@ -1,6 +1,7 @@
 package io.github.adistianto.hoyostamp
 
 import androidx.annotation.ArrayRes
+import androidx.annotation.DrawableRes
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.Typography
@@ -40,14 +41,16 @@ class World(
     val colors: ColorScheme,
     val shape: RoundedPolygon,
     val type: Typography,
+    /** A check in the same voice as [type]. */
+    @DrawableRes val check: Int,
     @ArrayRes val cheers: Int,
     val scene: DrawScope.(Float) -> Unit,
 )
 
 private fun world(
-    light: Boolean, primary: Long, onPrimary: Long, surface: Long, onSurface: Long, shape: RoundedPolygon, type: Typography, @ArrayRes cheers: Int,
+    light: Boolean, primary: Long, onPrimary: Long, surface: Long, onSurface: Long, shape: RoundedPolygon, type: Typography, @DrawableRes check: Int, @ArrayRes cheers: Int,
     scene: DrawScope.(Float) -> Unit,
-) = World(light, scheme(light, primary, onPrimary, surface, onSurface), shape, type, cheers, scene)
+) = World(light, scheme(light, primary, onPrimary, surface, onSurface), shape, type, check, cheers, scene)
 
 private fun scheme(light: Boolean, primary: Long, onPrimary: Long, surface: Long, onSurface: Long): ColorScheme {
     val p = Color(primary)
@@ -86,12 +89,12 @@ val brandColors = scheme(false, 0xFFFFC36B, 0xFF1A1747, 0xFF1A1747, 0xFFF3F1FF)
 val brandType = voice(weight = 700, roundness = 60)
 
 private val worlds = mapOf(
-    Game.GENSHIN to world(true, 0xFF1F6F78, 0xFFFFFFFF, 0xFFFFF8E7, 0xFF23312F, MaterialShapes.Clover4Leaf, voice(weight = 600, roundness = 60), R.array.cheers_genshin, DrawScope::windyHills),
-    Game.STAR_RAIL to world(false, 0xFFE8C98A, 0xFF2A1D05, 0xFF14143A, 0xFFF0EDFF, MaterialShapes.SoftBurst, voice(weight = 500, width = 120), R.array.cheers_star_rail, DrawScope::starRails),
-    Game.ZENLESS to world(false, 0xFFD6F500, 0xFF161A00, 0xFF161616, 0xFFF5F5F0, MaterialShapes.Gem, voice(weight = 900, width = 122), R.array.cheers_zenless, DrawScope::retroScreen),
-    Game.HONKAI_3RD to world(false, 0xFF7DE3FF, 0xFF00303D, 0xFF0C1C3D, 0xFFEAF6FF, MaterialShapes.Cookie6Sided, voice(weight = 700, width = 80), R.array.cheers_honkai_3rd, DrawScope::hexSky),
-    Game.THEMIS to world(false, 0xFFF6B7C1, 0xFF3D1220, 0xFF241F3A, 0xFFFBF1E6, MaterialShapes.Sunny, voice(weight = 400, width = 90), R.array.cheers_themis, DrawScope::decoCity),
-    Game.PETIT_PLANET to world(true, 0xFF7A4A9E, 0xFFFFFFFF, 0xFFFFF6EC, 0xFF3A2C45, MaterialShapes.Cookie9Sided, voice(weight = 800, width = 105, roundness = 100), R.array.cheers_petit_planet, DrawScope::tinyPlanet),
+    Game.GENSHIN to world(true, 0xFF1F6F78, 0xFFFFFFFF, 0xFFFFF8E7, 0xFF23312F, MaterialShapes.Clover4Leaf, voice(weight = 600, roundness = 60), R.drawable.ic_check_genshin, R.array.cheers_genshin, DrawScope::windyHills),
+    Game.STAR_RAIL to world(false, 0xFFE8C98A, 0xFF2A1D05, 0xFF14143A, 0xFFF0EDFF, MaterialShapes.SoftBurst, voice(weight = 500, width = 120), R.drawable.ic_check_star_rail, R.array.cheers_star_rail, DrawScope::starRails),
+    Game.ZENLESS to world(false, 0xFFD6F500, 0xFF161A00, 0xFF161616, 0xFFF5F5F0, MaterialShapes.Gem, voice(weight = 900, width = 122), R.drawable.ic_check_zenless, R.array.cheers_zenless, DrawScope::retroScreen),
+    Game.HONKAI_3RD to world(false, 0xFF7DE3FF, 0xFF00303D, 0xFF0C1C3D, 0xFFEAF6FF, MaterialShapes.Cookie6Sided, voice(weight = 700, width = 80), R.drawable.ic_check_honkai_3rd, R.array.cheers_honkai_3rd, DrawScope::hexSky),
+    Game.THEMIS to world(false, 0xFFF6B7C1, 0xFF3D1220, 0xFF241F3A, 0xFFFBF1E6, MaterialShapes.Sunny, voice(weight = 400, width = 90), R.drawable.ic_check_themis, R.array.cheers_themis, DrawScope::decoCity),
+    Game.PETIT_PLANET to world(true, 0xFF7A4A9E, 0xFFFFFFFF, 0xFFFFF6EC, 0xFF3A2C45, MaterialShapes.Cookie9Sided, voice(weight = 800, width = 105, roundness = 100), R.drawable.ic_check_petit_planet, R.array.cheers_petit_planet, DrawScope::tinyPlanet),
 )
 val Game.world get() = worlds.getValue(this)
 

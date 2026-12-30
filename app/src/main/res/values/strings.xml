@@ -5,7 +5,7 @@
     <string name="welcome_title">Daily rewards, stamped for you</string>
     <string name="welcome_text">Log in once. HoyoStamp then checks in to HoYoLAB for you every day.</string>
     <string name="log_in">Log in to HoYoLAB</string>
-    <string name="welcome_note">This opens HoYoLAB\'s own login page. Google sign-in doesn\'t work inside apps like this one, so use your HoYoLAB email and password. HoyoStamp is made by a fan and isn\'t connected to HoYoverse. Using it is at your own risk.</string>
+    <string name="welcome_note">This opens HoYoLAB\'s own page. If it asks which games you like, pick any. Then use your HoYoLAB email and password, because Google sign-in doesn\'t work inside apps like this one. HoyoStamp is a fan project, not connected to HoYoverse. Using it is at your own risk.</string>
 
     <!-- Today's status -->
     <string name="checking_in">Checking in…</string>
@@ -34,10 +34,12 @@
     <string name="log_in_again">Log in again</string>
     <string name="check_in_by_hand">Check in by hand</string>
     <string name="try_again">Try again</string>
-    <string name="no_browser">No app here can open HoYoLAB\'s website.</string>
+    <string name="no_browser">No app here can open this page.</string>
 
     <!-- Setup, right after login -->
-    <string name="setup_title">One last thing</string>
+    <string name="setup_title_first">You\'re in!</string>
+    <string name="setup_text_first">One last thing: two phone settings keep check-ins running for all your games.</string>
+    <string name="setup_title">Finish setup</string>
     <string name="setup_text">Two phone settings keep check-ins running for all your games.</string>
     <string name="setup_unused_title">Keep HoyoStamp awake</string>
     <string name="setup_unused">Android pauses apps you don\'t open for months. On the next page, turn off the switch about unused apps.</string>
@@ -47,6 +49,16 @@
     <string name="setup_alerts_button">Allow notifications</string>
     <string name="setup_later">Not now</string>
 
+    <!-- About -->
+    <string name="about_version">Version %1$s</string>
+    <string name="about_quest_title">A player\'s side quest</string>
+    <string name="about_quest">Made by a fellow player, for everyone who would rather be out exploring than checking in. It\'s free, and anyone can look inside.</string>
+    <string name="about_github">See it on GitHub</string>
+    <string name="about_problem">Report a problem</string>
+    <string name="about_login_title">Your login stays in your bag</string>
+    <string name="about_login">It\'s locked away on this phone, and only HoYoLAB ever gets to see it. No ads, no tracking.</string>
+    <string name="about_unofficial">Unofficial fan project, not made or endorsed by HoYoverse. Game names belong to HoYoverse.</string>
+
     <!-- Menu and buttons -->
     <string name="menu">Menu</string>
     <string name="menu_unfinished">Menu, setup not finished</string>
@@ -55,6 +67,7 @@
     <string name="menu_reward_news">Reward notifications</string>
     <string name="menu_widget">Add home screen widget</string>
     <string name="menu_pause">Pause all check-ins</string>
+    <string name="menu_about">About HoyoStamp</string>
     <string name="menu_log_out">Log out</string>
     <string name="log_out_title">Log out?</string>
     <string name="log_out_text">Daily check-ins will stop until you log in again.</string>

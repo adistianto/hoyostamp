@@ -16,6 +16,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -71,7 +73,7 @@ class MainActivity : ComponentActivity() {
             }
             val openSettings = rememberLauncherForActivityResult(StartActivityForResult()) { }
 
-            if (browsing) {
+            Crossfade(browsing, animationSpec = tween(500)) { onWebsite -> if (onWebsite) {
                 // A session is passed only for a CAPTCHA: an expired one must not count as a fresh login.
                 val current = remember { store.session().takeIf { state.stamps.values.none { it.status == Status.LOGIN } } }
                 HoyoStampTheme(Game.STAR_RAIL) {
@@ -100,7 +102,8 @@ class MainActivity : ComponentActivity() {
                             if (on) CheckInWorker.stop(context)
                             scope.launch { StampWidget().updateAll(context) }
                         },
-                        visitHoyolab = ::visitHoyolab,
+                        visitHoyolab = { open(packageManager.getLaunchIntentForPackage("com.mihoyo.hoyolab") ?: Intent(Intent.ACTION_VIEW, HOYOLAB.toUri())) },
+                        openLink = { open(Intent(Intent.ACTION_VIEW, it.toUri())) },
                         leaveSetup = store::setSetupSeen,
                         stayAwake = { openSettings.launch(IntentCompat.createManageUnusedAppRestrictionsIntent(context, packageName)) },
                         addWidget = {
@@ -115,16 +118,14 @@ class MainActivity : ComponentActivity() {
                         },
                     ),
                 )
-            }
+            } }
         }
     }
 }
 
-/** Opens the official app when it is installed, or the website when it is not. */
-private fun Activity.visitHoyolab() {
-    val app = packageManager.getLaunchIntentForPackage("com.mihoyo.hoyolab")
+private fun Activity.open(page: Intent) {
     try {
-        startActivity(app ?: Intent(Intent.ACTION_VIEW, HOYOLAB.toUri()))
+        startActivity(page)
     } catch (_: ActivityNotFoundException) {
         Toast.makeText(this, R.string.no_browser, Toast.LENGTH_LONG).show()
     }

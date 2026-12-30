@@ -64,7 +64,10 @@ fun HoyolabPage(session: Session?, onClose: (Session?) -> Unit) {
     var progress by remember { mutableIntStateOf(0) }
     var frame by remember { mutableStateOf<FrameLayout?>(null) }
     fun top() = frame?.children?.lastOrNull() as WebView?
+    var closed by remember { mutableStateOf(false) } // the page still loads things while it fades out
     fun close() {
+        if (closed) return
+        closed = true
         val userAgent = (frame?.getChildAt(0) as WebView?)?.settings?.userAgentString.orEmpty()
         val cookie = sessionCookie(CookieManager.getInstance().getCookie(Game.GENSHIN.api))
         clearBrowser()
@@ -112,7 +115,12 @@ fun HoyolabPage(session: Session?, onClose: (Session?) -> Unit) {
 
                         // Phones low on memory kill the browser. Without this, Android would close the whole app too.
                         override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
-                            view.post { if (frame != null) onClose(null) }
+                            view.post {
+                                if (frame != null && !closed) {
+                                    closed = true
+                                    onClose(null)
+                                }
+                            }
                             return true
                         }
 
@@ -151,6 +159,7 @@ fun HoyolabPage(session: Session?, onClose: (Session?) -> Unit) {
             onRelease = { released ->
                 frame = null
                 released.children.toList().forEach { (it as WebView).destroy() }
+                clearBrowser() // again, because the page may have saved its login once more while it faded out
             },
         )
     }

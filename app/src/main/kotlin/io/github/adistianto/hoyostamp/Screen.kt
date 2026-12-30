@@ -1,14 +1,12 @@
 package io.github.adistianto.hoyostamp
 
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.Spring
@@ -90,6 +88,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
@@ -145,6 +144,7 @@ class Actions(
     val logIn: () -> Unit = {},
     /** Opens the official app or website, outside this app. */
     val visitHoyolab: () -> Unit = {},
+    val openLink: (String) -> Unit = {},
     val setRewardNews: (Boolean) -> Unit = {},
     val setPaused: (Boolean) -> Unit = {},
     val tryAgain: () -> Unit = {},
@@ -171,27 +171,31 @@ fun HoyoStamp(
 ) {
     var settingUp by rememberSaveable { mutableStateOf(false) } // reopened from the menu
     if (keepAlive.complete) SideEffect { settingUp = false } // so that only the dot returns if a setting is lost later
+    var about by rememberSaveable { mutableStateOf(false) }
     val page = when {
+        about -> Page.ABOUT
         !state.loggedIn -> Page.WELCOME
         !keepAlive.complete && (settingUp || !state.setupSeen) -> Page.SETUP
         else -> Page.GAMES
     }
+    val memory = rememberSaveableStateHolder() // so that closing a page returns to the same game
     Crossfade(page) {
-        when (it) {
-            Page.WELCOME -> Welcome(actions.logIn)
-            Page.SETUP -> Setup(keepAlive, actions) {
+        memory.SaveableStateProvider(it) { when (it) {
+            Page.ABOUT -> About(actions.openLink) { about = false }
+            Page.WELCOME -> Welcome(actions.logIn) { about = true }
+            Page.SETUP -> Setup(remember { !state.setupSeen }, keepAlive, actions) {
                 settingUp = false
                 actions.leaveSetup()
             }
-            Page.GAMES -> Games(state, running, { settingUp = true }.takeIf { !keepAlive.complete }, actions, posture)
-        }
+            Page.GAMES -> Games(state, running, { settingUp = true }.takeIf { !keepAlive.complete }, { about = true }, actions, posture)
+        } }
     }
 }
 
-private enum class Page { WELCOME, SETUP, GAMES }
+private enum class Page { ABOUT, WELCOME, SETUP, GAMES }
 
 @Composable
-private fun Games(state: Snapshot, running: Boolean, finishSetup: (() -> Unit)?, actions: Actions, posture: Posture) {
+private fun Games(state: Snapshot, running: Boolean, finishSetup: (() -> Unit)?, about: () -> Unit, actions: Actions, posture: Posture) {
     // Games without a character are hidden. They are asked about daily, so a new one appears by itself.
     val games = Game.entries.filter { state.stamps[it]?.status != Status.NOT_PLAYED }.ifEmpty { Game.entries }
     var selected by rememberSaveable { mutableStateOf(games.firstOrNull { state.stamps[it]?.needsYou == true } ?: games.first()) }
@@ -216,7 +220,7 @@ private fun Games(state: Snapshot, running: Boolean, finishSetup: (() -> Unit)?,
             HoyoStampTheme(selected) {
                 Row(Modifier.statusBarsPadding().padding(horizontal = 8.dp).fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                     Row(Modifier.weight(1f)) { games.forEach { game -> Dot(game, state.stamps[game], state.paused, game == selected, Modifier.weight(1f, fill = false)) { scope.launch { pager.animateScrollToPage(games.indexOf(game)) } } } }
-                    Menu(state, finishSetup, actions)
+                    Menu(state, finishSetup, about, actions)
                 }
             }
         } else {
@@ -226,7 +230,7 @@ private fun Games(state: Snapshot, running: Boolean, finishSetup: (() -> Unit)?,
             val gap = with(density) { spine?.width?.toDp() } ?: 0.dp
             HoyoStampTheme(selected) {
                 Row(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface), Arrangement.spacedBy(gap)) {
-                    GameList(Modifier.width(listWidth), games, state, selected, { selected = it }, finishSetup, actions)
+                    GameList(Modifier.width(listWidth), games, state, selected, { selected = it }, finishSetup, about, actions)
                     Crossfade(selected, Modifier.weight(1f)) { game ->
                         HoyoStampTheme(game) { GamePage(game, state.stamps[game], running, state.paused, game == selected, foldAt, actions) }
                     }
@@ -237,7 +241,7 @@ private fun Games(state: Snapshot, running: Boolean, finishSetup: (() -> Unit)?,
 }
 
 @Composable
-private fun Welcome(logIn: () -> Unit) {
+private fun Welcome(logIn: () -> Unit, about: () -> Unit) {
     var index by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -250,7 +254,7 @@ private fun Welcome(logIn: () -> Unit) {
     Crossfade(game, animationSpec = tween(900)) { shown -> HoyoStampTheme(shown) { Scene(shown, true) } }
     HoyoStampTheme(game) {
         Column(Modifier.fillMaxSize()) {
-            Box(Modifier.weight(1f).fillMaxWidth().statusBarsPadding().padding(24.dp), Alignment.Center) { StampMark(game, R.drawable.ic_check) }
+            Box(Modifier.weight(1f).fillMaxWidth().statusBarsPadding().padding(24.dp), Alignment.Center) { StampMark(game, game.world.check) }
             Sheet {
                 Text(stringResource(R.string.welcome_title), Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLargeEmphasized)
                 Text(stringResource(R.string.welcome_text))
@@ -261,6 +265,7 @@ private fun Welcome(logIn: () -> Unit) {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                TextButton(about, Modifier.align(Alignment.CenterHorizontally)) { Text(stringResource(R.string.menu_about)) }
             }
         }
     }
@@ -282,7 +287,7 @@ private fun GamePage(game: Game, stamp: Stamp?, running: Boolean, paused: Boolea
                         when {
                             busy -> LoadingIndicator(Modifier.size(140.dp))
                             current != null && claimed && current.days > 0 -> FlippingStamp(game, current, paused)
-                            else -> StampMark(game, current.icon(paused), paused = paused)
+                            else -> StampMark(game, current.icon(game, paused), paused = paused)
                         }
                     }
                 }
@@ -362,7 +367,7 @@ private fun Scene(game: Game, active: Boolean, asleep: Boolean = false) {
     }
 }
 
-private val popIn = scaleIn(spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMediumLow)) + fadeIn()
+val popIn = scaleIn(spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMediumLow)) + fadeIn()
 
 /** Tapping today's stamp turns it over to show the month's stamp card. Turning back stamps it again. */
 @Composable
@@ -384,7 +389,7 @@ private fun FlippingStamp(game: Game, stamp: Stamp, paused: Boolean) {
         Alignment.Center,
     ) {
         if (turn < 90f) {
-            StampMark(game, R.drawable.ic_check, stamp.days, paused)
+            StampMark(game, game.world.check, stamp.days, paused)
         } else {
             // Mirrored, because it is painted on the back.
             StampCard(game, stamp.date, stamp.days, Modifier.graphicsLayer { rotationY = 180f }.widthIn(max = 340.dp).aspectRatio(1.12f))
@@ -395,7 +400,7 @@ private fun FlippingStamp(game: Game, stamp: Stamp, paused: Boolean) {
 /** The stamp lands with a bounce when a claim arrives, and again when check-ins resume. Just for fun, its shape can be spun. */
 @Composable
 private fun StampMark(game: Game, @DrawableRes icon: Int, days: Int = 0, paused: Boolean = false) {
-    val done = icon == R.drawable.ic_check
+    val done = icon == game.world.check
     val scale = remember { Animatable(1f) }
     LaunchedEffect(done, paused) {
         if (done && !paused) {
@@ -429,7 +434,7 @@ private fun StampMark(game: Game, @DrawableRes icon: Int, days: Int = 0, paused:
         val size = maxWidth // the print grows and shrinks with the stamp, not with the text setting
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             AnimatedContent(icon, transitionSpec = { popIn togetherWith scaleOut() + fadeOut() using null }) {
-                Icon(painterResource(it), null, Modifier.size(size * 0.35f), if (it == R.drawable.ic_check) colors.onPrimary else colors.primary)
+                Icon(painterResource(it), null, Modifier.size(size * 0.35f), if (it == game.world.check) colors.onPrimary else colors.primary)
             }
             if (days > 0) Row(horizontalArrangement = Arrangement.spacedBy(size * 0.03f), verticalAlignment = Alignment.CenterVertically) {
                 val print = with(LocalDensity.current) { (size * 0.1f).toSp() }
@@ -459,7 +464,7 @@ private fun Modifier.emptySlot(show: Boolean, color: Color) = if (!show) this el
  * Only an up or down stroke starts it, because a sideways one belongs to the pager.
  */
 @Composable
-private fun Modifier.spinnable(spin: Animatable<Float, AnimationVector1D>): Modifier {
+fun Modifier.spinnable(spin: Animatable<Float, AnimationVector1D>): Modifier {
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
     return pointerInput(spin) {
@@ -513,7 +518,7 @@ private fun Badge(game: Game, stamp: Stamp?, paused: Boolean, size: Int) {
     val done = stamp?.claimedToday == true
     val colors = game.world.colors
     Box(Modifier.size(size.dp).clip(if (done) game.world.shape.toShape() else CircleShape).background(if (done) colors.primary else colors.surface).emptySlot(!done, colors.primary), Alignment.Center) {
-        Icon(painterResource(stamp.icon(paused)), null, Modifier.size((size * 0.6f).dp), if (done) colors.onPrimary else colors.primary)
+        Icon(painterResource(stamp.icon(game, paused)), null, Modifier.size((size * 0.6f).dp), if (done) colors.onPrimary else colors.primary)
     }
 }
 
@@ -526,8 +531,8 @@ private fun Stamp?.summary() = when {
 
 /** The one place that decides what each state looks like: "!" only ever means that the user must act. */
 @DrawableRes
-fun Stamp?.icon(paused: Boolean) = when {
-    this?.claimedToday == true -> R.drawable.ic_check
+fun Stamp?.icon(game: Game, paused: Boolean) = when {
+    this?.claimedToday == true -> game.world.check
     paused -> R.drawable.ic_pause
     this?.needsYou == true || this?.status == Status.NOT_PLAYED -> R.drawable.ic_alert // shown only when no game has a character
     else -> R.drawable.ic_wait
@@ -535,12 +540,12 @@ fun Stamp?.icon(paused: Boolean) = when {
 
 @Composable
 private fun GameList(
-    modifier: Modifier, games: List<Game>, state: Snapshot, selected: Game, onSelect: (Game) -> Unit, finishSetup: (() -> Unit)?, actions: Actions,
+    modifier: Modifier, games: List<Game>, state: Snapshot, selected: Game, onSelect: (Game) -> Unit, finishSetup: (() -> Unit)?, about: () -> Unit, actions: Actions,
 ) {
     Column(modifier.fillMaxHeight().verticalScroll(rememberScrollState()).safeDrawingPadding().padding(12.dp), Arrangement.spacedBy(4.dp)) {
         Row(Modifier.fillMaxWidth().padding(start = 12.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmallEmphasized, color = MaterialTheme.colorScheme.onSurface)
-            Menu(state, finishSetup, actions)
+            Menu(state, finishSetup, about, actions)
         }
         games.forEach { game ->
             Surface(
@@ -562,56 +567,36 @@ private fun GameList(
     }
 }
 
-/** What keeps every game's check-in alive. It has HoyoStamp's own look, so it does not seem to be about one game. */
+/** What keeps every game's check-in alive. The [first] time, it also confirms the login. */
 @Composable
-private fun Setup(keepAlive: KeepAlive, actions: Actions, leave: () -> Unit) {
-    BackHandler(onBack = leave)
-    StatusBarIcons(light = false)
-    MaterialExpressiveTheme(brandColors, MotionScheme.expressive(), typography = brandType) {
-        Surface(Modifier.fillMaxSize()) {
-            Column(
-                Modifier.verticalScroll(rememberScrollState()).safeDrawingPadding().padding(24.dp),
-                Arrangement.Center, Alignment.CenterHorizontally,
-            ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Game.entries.forEach { Badge(it, Stamp(today(), Status.CLAIMED), false, 40) }
-                }
-                Text(
-                    stringResource(R.string.setup_title), Modifier.padding(top = 32.dp, bottom = 8.dp).semantics { heading() },
-                    textAlign = TextAlign.Center, style = MaterialTheme.typography.headlineLargeEmphasized,
-                )
-                Text(
-                    stringResource(R.string.setup_text), Modifier.padding(bottom = 32.dp).widthIn(max = 480.dp), MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center, style = LocalTextStyle.current.copy(lineBreak = LineBreak.Heading),
-                )
-                SetupStep(keepAlive.unrestricted, R.string.setup_unused_title, R.string.setup_unused, R.string.setup_unused_button, actions.stayAwake)
-                Spacer(Modifier.height(16.dp))
-                SetupStep(keepAlive.notifications, R.string.setup_alerts_title, R.string.setup_alerts, R.string.setup_alerts_button, actions.allowNotifications)
-                TextButton(leave, Modifier.padding(top = 16.dp)) { Text(stringResource(R.string.setup_later)) }
-            }
-        }
+private fun Setup(first: Boolean, keepAlive: KeepAlive, actions: Actions, leave: () -> Unit) = BrandPage(leave, showClose = false) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Game.entries.forEachIndexed { i, game -> Box(Modifier.rise(i)) { Badge(game, Stamp(today(), Status.CLAIMED), false, 40) } }
     }
+    Text(
+        stringResource(if (first) R.string.setup_title_first else R.string.setup_title), Modifier.rise(2).padding(top = 32.dp, bottom = 8.dp).semantics { heading() },
+        textAlign = TextAlign.Center, style = MaterialTheme.typography.headlineLargeEmphasized,
+    )
+    Text(
+        stringResource(if (first) R.string.setup_text_first else R.string.setup_text), Modifier.rise(3).padding(bottom = 32.dp).widthIn(max = 480.dp),
+        MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, style = LocalTextStyle.current.copy(lineBreak = LineBreak.Heading),
+    )
+    SetupStep(keepAlive.unrestricted, R.string.setup_unused_title, R.string.setup_unused, R.string.setup_unused_button, Modifier.rise(4), actions.stayAwake)
+    SetupStep(keepAlive.notifications, R.string.setup_alerts_title, R.string.setup_alerts, R.string.setup_alerts_button, Modifier.rise(5).padding(top = 16.dp), actions.allowNotifications)
+    TextButton(leave, Modifier.rise(6).padding(top = 16.dp)) { Text(stringResource(R.string.setup_later)) }
 }
 
 @Composable
-private fun SetupStep(done: Boolean, @StringRes title: Int, @StringRes text: Int, @StringRes button: Int, action: () -> Unit) {
-    Surface(Modifier.widthIn(max = 480.dp).fillMaxWidth(), RoundedCornerShape(24.dp), MaterialTheme.colorScheme.surfaceContainer) {
-        Column(Modifier.animateContentSize().padding(24.dp), Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                AnimatedVisibility(done, enter = popIn) { Icon(painterResource(R.drawable.ic_check), stringResource(R.string.done), Modifier.padding(end = 8.dp), tint = MaterialTheme.colorScheme.primary) }
-                Text(stringResource(title), style = MaterialTheme.typography.titleMediumEmphasized)
-            }
-            if (!done) {
-                Text(stringResource(text), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium.copy(lineBreak = LineBreak.Paragraph))
-                Button(action, Modifier.padding(top = 16.dp).fillMaxWidth().sizeIn(minHeight = 48.dp)) { Text(stringResource(button)) }
-            }
-        }
+private fun SetupStep(done: Boolean, @StringRes title: Int, @StringRes text: Int, @StringRes button: Int, modifier: Modifier, action: () -> Unit) =
+    BrandCard(title, text.takeIf { !done }, modifier, icon = {
+        AnimatedVisibility(done, enter = popIn) { Icon(painterResource(R.drawable.ic_check), stringResource(R.string.done), Modifier.padding(end = 8.dp), tint = MaterialTheme.colorScheme.primary) }
+    }) {
+        if (!done) Button(action, Modifier.padding(top = 16.dp).fillMaxWidth().sizeIn(minHeight = 48.dp)) { Text(stringResource(button)) }
     }
-}
 
 /** [finishSetup] is null when there is nothing left to set up. Until then, a dot marks the menu. */
 @Composable
-private fun Menu(state: Snapshot, finishSetup: (() -> Unit)?, actions: Actions) {
+private fun Menu(state: Snapshot, finishSetup: (() -> Unit)?, about: () -> Unit, actions: Actions) {
     var open by remember { mutableStateOf(false) }
     var leaving by remember { mutableStateOf(false) }
     Box {
@@ -641,6 +626,7 @@ private fun Menu(state: Snapshot, finishSetup: (() -> Unit)?, actions: Actions) 
             Item(R.string.menu_reward_news, state.rewardNews) { actions.setRewardNews(!state.rewardNews) }
             actions.addWidget?.let { Item(R.string.menu_widget, action = it) }
             if (!state.paused) Item(R.string.menu_pause) { actions.setPaused(true) } // resuming has its own big button
+            Item(R.string.menu_about, action = about)
             Item(R.string.menu_log_out) { leaving = true }
         }
     }
@@ -660,7 +646,7 @@ private fun SetupDot(modifier: Modifier = Modifier) =
     Box(modifier.size(12.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surface).padding(2.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
 
 @Composable
-private fun StatusBarIcons(light: Boolean) {
+fun StatusBarIcons(light: Boolean) {
     val window = (LocalActivity.current as? ComponentActivity)?.window ?: return
     SideEffect { WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = light }
 }

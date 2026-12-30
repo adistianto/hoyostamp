@@ -35,6 +35,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
+import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -155,6 +156,35 @@ class ScreenTest {
 
     @Test @Config(qualifiers = "w361dp-h399dp-420dpi") fun setupOnTheCoverScreen() = show("setup-flip7-cover", emptyMap(), keepAlive = KeepAlive(false, false), setupSeen = false)
     @Test @Config(qualifiers = "w690dp-h829dp-420dpi") fun setupOnAnOpenFold() = show("setup-fold5-open", emptyMap(), keepAlive = KeepAlive(false, false), setupSeen = false)
+
+    @Test @Config(qualifiers = "w361dp-h399dp-420dpi") fun aboutOnTheCoverScreen() = about("about-flip7-cover")
+
+    @Test @Config(qualifiers = "w690dp-h829dp-420dpi") fun aboutOnAnOpenFold() = about("about-fold5-open")
+
+    private fun about(name: String) {
+        show("$name-before", claimed)
+        compose.onNodeWithContentDescription("Menu").performClick()
+        compose.mainClock.advanceTimeBy(1000)
+        compose.onNodeWithText("About HoyoStamp").performScrollTo().performClick()
+        compose.mainClock.advanceTimeBy(3000)
+        save(name)
+    }
+
+    @Test fun aboutOpensGithubAndReturnsToTheSameGame() {
+        var link = ""
+        show("phone-before-about", claimed, first = Game.ZENLESS, actions = Actions(openLink = { link = it }))
+        compose.onNodeWithContentDescription("Menu").performClick()
+        compose.mainClock.advanceTimeBy(1000)
+        compose.onNodeWithText("About HoyoStamp").performClick()
+        compose.mainClock.advanceTimeBy(3000)
+        save("about")
+        compose.onNodeWithText("See it on GitHub").performScrollTo().performClick()
+        assertEquals(GITHUB, link)
+        compose.onNodeWithContentDescription("Close").performClick()
+        compose.mainClock.advanceTimeBy(1000)
+        compose.onNodeWithText("See it on GitHub").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Menu").assertIsDisplayed()
+    }
 
     @Test fun pausingKeepsTodaysClaim() {
         show("phone-paused-claimed", claimed, paused = true)

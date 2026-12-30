@@ -65,7 +65,7 @@ class StampWidget : GlanceAppWidget() {
                         val done = stamp.claimedToday
                         Row(open.padding(vertical = 4.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Image(
-                                ImageProvider(stamp.icon(state.paused)),
+                                ImageProvider(stamp.icon(game, state.paused)),
                                 context.getString(if (done) R.string.claimed_today else R.string.not_claimed),
                                 GlanceModifier.size(18.dp),
                                 colorFilter = ColorFilter.tint(if (stamp.needsYou) GlanceTheme.colors.error else GlanceTheme.colors.primary),

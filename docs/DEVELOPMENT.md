@@ -25,11 +25,12 @@ Kotlin, Jetpack Compose with Material 3 Expressive, WorkManager and Glance. Ther
 - **Motion explains a change.** Pausing puts the world to sleep, resuming stamps it again, and buttons slide in. At rest a paused scene draws nothing, and "remove animations" is respected.
 - **Paused never hides a claim.** Today's check stays, with a pause mark on it, because both are true.
 - **The icon is our own drawing.** Its gem only hints at in-game rewards; do not replace it with game artwork. Background, seals, check and gem are separate layers, so other platforms can reuse them.
+- **`BrandPage` is for pages about the whole app** (setup, About). A page about one game wears that game's look.
 - **Spacing:** 8 within a group, 24 before a button, 32 between groups.
 - **Silence is a problem too.** If HoYoLAB gives no answer three times in a row, the game is marked and the user is told. Being offline does not count: the job waits for a connection.
 - **The stamp spins from an up or down stroke only.** Sideways strokes change the game.
 - **The stamp card counts, like HoYoLAB does.** HoYoLAB reports how many days were claimed, not which. A make-up check-in should simply add one.
-- **One font, six voices.** Headings use one variable font with different weight, width and roundness per game. The games' own fonts are not licensed for this.
+- **One font, six voices.** Headings use one variable font with different weight, width and roundness per game. The games' own fonts are not licensed for this. Each game's check mark (`ic_check_*`) follows its voice.
 - **Endpoints are unofficial** and can change without notice. They all live in the `Game` enum.
 
 ## Build and test

@@ -40,4 +40,5 @@ jobs:
           mv app/build/outputs/apk/release/app-release.apk "hoyostamp-$GITHUB_REF_NAME.apk"
       - env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" hoyostamp-*.apk --generate-notes
+        # A release made on the website exists already, so it only needs the file.
+        run: gh release upload "$GITHUB_REF_NAME" hoyostamp-*.apk || gh release create "$GITHUB_REF_NAME" hoyostamp-*.apk --generate-notes

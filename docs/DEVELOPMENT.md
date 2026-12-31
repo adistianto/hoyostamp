@@ -10,6 +10,7 @@ Kotlin, Jetpack Compose with Material 3 Expressive, WorkManager and Glance. Ther
 | `HoyolabPage.kt` | HoYoLAB's website, for login and CAPTCHAs |
 | `World.kt` | Colours, stamp shape and animated scene per game |
 | `Screen.kt` | The interface, for every screen size |
+| `YourGames.kt` | Sorting games and switching them off |
 | `StampCard.kt` | The monthly card behind each stamp |
 | `StampWidget.kt` | The home screen widget |
 | `MainActivity.kt` | Connects the above |
@@ -25,7 +26,10 @@ Kotlin, Jetpack Compose with Material 3 Expressive, WorkManager and Glance. Ther
 - **Motion explains a change.** Pausing puts the world to sleep, resuming stamps it again, and buttons slide in. At rest a paused scene draws nothing, and "remove animations" is respected.
 - **Paused never hides a claim.** Today's check stays, with a pause mark on it, because both are true.
 - **The icon is our own drawing.** Its gem only hints at in-game rewards; do not replace it with game artwork. Background, seals, check and gem are separate layers, so other platforms can reuse them.
-- **`BrandPage` is for pages about the whole app** (setup, About). A page about one game wears that game's look.
+- **A game is on or off, nothing in between.** Off means hidden and no check-ins. Two separate switches would allow odd mixes, such as a hidden game that still checks in. One game always stays on.
+- **`Snapshot.stamps` leaves out games that are off**, so screens, widget and notifications need no check of their own.
+- **Questions once a day.** After the check-ins, the worker asks HoYoLAB for the account name and GitHub for the newest release. A release counts only once its APK is attached. Failures are ignored until tomorrow.
+- **`BrandPage` is for pages about the whole app** (setup, Your games, About). A page about one game wears that game's look.
 - **Spacing:** 8 within a group, 24 before a button, 32 between groups.
 - **Silence is a problem too.** If HoYoLAB gives no answer three times in a row, the game is marked and the user is told. Being offline does not count: the job waits for a connection.
 - **The stamp spins from an up or down stroke only.** Sideways strokes change the game.

@@ -14,6 +14,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.net.toUri
 import androidx.glance.appwidget.updateAll
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
@@ -37,7 +38,7 @@ class CheckInWorker(context: Context, params: WorkerParameters) : CoroutineWorke
         val claimed = mutableMapOf<Game, Stamp>()
         var changed = false
         val lastTry = runAttemptCount >= 2 // about two minutes after the first
-        val complete = checkInAll(session, store.snapshot().stamps, lastTry, realHttp) { game, stamp ->
+        val complete = checkInAll(session, store.snapshot().games, store.snapshot().stamps, lastTry, realHttp) { game, stamp ->
             if (isStopped) return@checkInAll // paused or logged out
             store.save(game, stamp)
             changed = true
@@ -46,7 +47,23 @@ class CheckInWorker(context: Context, params: WorkerParameters) : CoroutineWorke
         if (changed) StampWidget().updateAll(applicationContext)
         notifyProblems()
         if (claimed.isNotEmpty() && store.snapshot().rewardNews) notifyRewards(claimed)
+        if (!isStopped && store.startDailyQuestions()) askDailyQuestions(session)
         if (complete) Result.success() else Result.retry()
+    }
+
+    /** Nice to know, so nothing is retried before tomorrow. */
+    private fun askDailyQuestions(session: Session) {
+        val account = nickname(session, realHttp) ?: store.snapshot().account ?: session.accountId
+        if (isStopped) return // logged out meanwhile
+        account?.let(store::setAccount)
+        val version = latestVersion(realHttp) ?: return
+        if (store.setLatest(version) && canNotify()) {
+            val text = applicationContext.getString(R.string.update_text)
+            notify(
+                UPDATE, R.string.channel_update, NotificationManager.IMPORTANCE_LOW, R.drawable.ic_update, applicationContext.getString(R.string.update_title, version), text,
+                Intent(Intent.ACTION_VIEW, LATEST_RELEASE.toUri()),
+            )
+        }
     }
 
     private fun notifyProblems() {
@@ -68,10 +85,9 @@ class CheckInWorker(context: Context, params: WorkerParameters) : CoroutineWorke
         applicationContext.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
     @SuppressLint("MissingPermission") // callers ask canNotify() first
-    private fun notify(id: Int, @StringRes channel: Int, importance: Int, @DrawableRes icon: Int, title: String, text: String) {
+    private fun notify(id: Int, @StringRes channel: Int, importance: Int, @DrawableRes icon: Int, title: String, text: String, open: Intent = Intent(applicationContext, MainActivity::class.java)) {
         val manager = NotificationManagerCompat.from(applicationContext)
         manager.createNotificationChannel(NotificationChannel("$id", applicationContext.getString(channel), importance))
-        val open = Intent(applicationContext, MainActivity::class.java)
         manager.notify(
             id,
             NotificationCompat.Builder(applicationContext, "$id")
@@ -89,6 +105,7 @@ class CheckInWorker(context: Context, params: WorkerParameters) : CoroutineWorke
         const val NOW = "check-in-now"
         private const val PROBLEMS = 1
         private const val REWARDS = 2
+        private const val UPDATE = 3
         private const val DAILY = "check-in-daily"
         private val online = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
 

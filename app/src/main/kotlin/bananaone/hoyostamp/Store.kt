@@ -21,21 +21,80 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.conflate
 import org.json.JSONObject
 
-class Session(val cookie: String, val userAgent: String)
+class Session(val cookie: String, val userAgent: String) {
+    /** The account number, for when HoYoLAB does not tell the name. */
+    val accountId get() = cookie.split("; ").firstOrNull { it.startsWith("ltuid") }?.substringAfter("=")
+}
 
 /** What the UI shows. */
-data class Snapshot(val loggedIn: Boolean = false, val stamps: Map<Game, Stamp> = emptyMap(), val rewardNews: Boolean = false, val paused: Boolean = false, val setupSeen: Boolean = false)
+data class Snapshot(
+    val loggedIn: Boolean = false,
+    /** In the user's order, without the games that are switched off. */
+    val stamps: Map<Game, Stamp> = emptyMap(),
+    val rewardNews: Boolean = false,
+    val paused: Boolean = false,
+    val setupSeen: Boolean = false,
+    /** Every game, also those switched [off]. */
+    val order: List<Game> = Game.entries,
+    val off: Set<Game> = emptySet(),
+    val account: String? = null,
+    /** A newer version than this one, if there is one. */
+    val update: String? = null,
+) {
+    val games get() = order - off
+}
+
+/** Moves [game] to the place of [to]. */
+fun List<Game>.move(game: Game, to: Game) = toMutableList().apply {
+    val place = indexOf(to)
+    remove(game)
+    add(place, game)
+}
 
 class Store(context: Context) {
     private val prefs = context.getSharedPreferences("hoyostamp", Context.MODE_PRIVATE)
 
-    fun snapshot() = Snapshot(
-        loggedIn = prefs.contains(COOKIE),
-        stamps = Game.entries.mapNotNull { g -> stamp(g)?.let { g to it } }.toMap(),
-        rewardNews = prefs.getBoolean(REWARD_NEWS, false),
-        paused = prefs.getBoolean(PAUSED, false),
-        setupSeen = prefs.getBoolean(SETUP_SEEN, false),
-    )
+    private val version = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
+
+    fun snapshot(): Snapshot {
+        val order = (games(ORDER) + Game.entries).distinct() // games added by an update go last
+        val off = games(OFF).toSet()
+        return Snapshot(
+            loggedIn = prefs.contains(COOKIE),
+            stamps = (order - off).mapNotNull { g -> stamp(g)?.let { g to it } }.toMap(),
+            rewardNews = prefs.getBoolean(REWARD_NEWS, false),
+            paused = prefs.getBoolean(PAUSED, false),
+            setupSeen = prefs.getBoolean(SETUP_SEEN, false),
+            order = order,
+            off = off,
+            account = prefs.getString(ACCOUNT, null),
+            update = prefs.getString(LATEST, null)?.takeIf { isNewer(it, version) },
+        )
+    }
+
+    private fun games(key: String) = prefs.getString(key, null).orEmpty().split(",").mapNotNull { name -> Game.entries.find { it.name == name } }
+
+    fun arrange(order: List<Game>, off: Set<Game>) = prefs.edit {
+        putString(ORDER, order.joinToString(",") { it.name })
+        putString(OFF, off.joinToString(",") { it.name })
+    }
+
+    fun setAccount(name: String) = prefs.edit { putString(ACCOUNT, name) }
+
+    /** True when [version] is news. */
+    fun setLatest(version: String): Boolean {
+        if (prefs.getString(LATEST, null) == version) return false
+        prefs.edit { putString(LATEST, version) }
+        return isNewer(version, this.version)
+    }
+
+    /** True once a day, and after a login. */
+    fun startDailyQuestions(): Boolean {
+        val today = today().toString()
+        if (prefs.getString(ASKED, null) == today) return false
+        prefs.edit { putString(ASKED, today) }
+        return true
+    }
 
     val snapshots = callbackFlow {
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> trySend(snapshot()) }
@@ -76,8 +135,8 @@ class Store(context: Context) {
 
     fun setSetupSeen() = prefs.edit { putBoolean(SETUP_SEEN, true) }
 
-    /** Everything except the notification choice. A new login starts unpaused, and is offered the setup screen again. */
-    private fun SharedPreferences.Editor.forgetAccount() = (prefs.all.keys - REWARD_NEWS).forEach(::remove)
+    /** Everything except what is not about the account. A new login starts unpaused, and is offered the setup screen again. */
+    private fun SharedPreferences.Editor.forgetAccount() = (prefs.all.keys - setOf(REWARD_NEWS, ORDER, OFF, LATEST)).forEach(::remove)
 
     fun save(game: Game, stamp: Stamp) = prefs.edit {
         putString(
@@ -124,5 +183,10 @@ class Store(context: Context) {
         const val REWARD_NEWS = "rewardNews"
         const val PAUSED = "paused"
         const val SETUP_SEEN = "setupSeen"
+        const val ORDER = "order"
+        const val OFF = "off"
+        const val ACCOUNT = "account"
+        const val LATEST = "latest"
+        const val ASKED = "asked"
     }
 }

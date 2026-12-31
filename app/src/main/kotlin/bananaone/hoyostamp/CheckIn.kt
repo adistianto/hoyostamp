@@ -47,7 +47,7 @@ val realHttp = Http { url, headers, body ->
     try {
         c.connectTimeout = 15_000
         c.readTimeout = 15_000
-        c.instanceFollowRedirects = false // never carry the session to another host
+        c.instanceFollowRedirects = "Cookie" !in headers // never carry the session to another host
         headers.forEach(c::setRequestProperty)
         if (body != null) {
             c.doOutput = true
@@ -104,13 +104,13 @@ private fun parseSign(json: JSONObject, date: LocalDate): Stamp {
 }
 
 /**
- * Checks in every game not done today. Returns false when something should be retried soon.
+ * Checks in each of the [games] not done today. Returns false when something should be retried soon.
  * On the [lastTry] a game that still gets no answer is saved as a problem, so the user hears about it.
  */
-fun checkInAll(session: Session, stamps: Map<Game, Stamp>, lastTry: Boolean, http: Http, save: (Game, Stamp) -> Unit): Boolean {
+fun checkInAll(session: Session, games: List<Game>, stamps: Map<Game, Stamp>, lastTry: Boolean, http: Http, save: (Game, Stamp) -> Unit): Boolean {
     val date = today()
     var complete = true
-    for (game in Game.entries) {
+    for (game in games) {
         if (stamps[game]?.let { it.done && it.date == date } == true) continue
         try {
             save(game, checkIn(game, session, date, http))
@@ -119,4 +119,24 @@ fun checkInAll(session: Session, stamps: Map<Game, Stamp>, lastTry: Boolean, htt
         }
     }
     return complete
+}
+
+/** The name on the HoYoLAB profile, or null when it cannot be read. */
+fun nickname(session: Session, http: Http): String? = runCatching {
+    val headers = mapOf("Cookie" to session.cookie, "User-Agent" to session.userAgent, "Referer" to HOYOLAB)
+    JSONObject(http.call("https://bbs-api-os.hoyolab.com/community/painter/wapi/user/full", headers, null).second)
+        .getJSONObject("data").getJSONObject("user_info").getString("nickname").ifBlank { null }
+}.getOrNull()
+
+/** The newest release that has a file to install, or null when GitHub does not say. GitHub learns nothing about the user or phone. */
+fun latestVersion(http: Http): String? = runCatching {
+    val release = JSONObject(http.call("https://api.github.com/repos/${GITHUB.substringAfter(".com/")}/releases/latest", mapOf("User-Agent" to "HoyoStamp"), null).second)
+    release.getString("tag_name").removePrefix("v").takeIf { release.getJSONArray("assets").length() > 0 }
+}.getOrNull()
+
+/** Compares versions by number, so that 1.10 comes after 1.9. */
+fun isNewer(version: String, than: String): Boolean {
+    val (a, b) = listOf(version, than).map { v -> v.split(".").map { it.toIntOrNull() ?: 0 } }
+    val i = (0 until maxOf(a.size, b.size)).firstOrNull { a.getOrElse(it) { 0 } != b.getOrElse(it) { 0 } } ?: return false
+    return a.getOrElse(i) { 0 } > b.getOrElse(i) { 0 }
 }

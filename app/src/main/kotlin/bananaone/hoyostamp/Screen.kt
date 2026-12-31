@@ -82,6 +82,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -123,6 +124,7 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -147,6 +149,8 @@ class Actions(
     val openLink: (String) -> Unit = {},
     val setRewardNews: (Boolean) -> Unit = {},
     val setPaused: (Boolean) -> Unit = {},
+    /** Saves the order of all games, and which are switched off. */
+    val arrange: (List<Game>, Set<Game>) -> Unit = { _, _ -> },
     val tryAgain: () -> Unit = {},
     val allowNotifications: () -> Unit = {},
     val stayAwake: () -> Unit = {},
@@ -169,35 +173,35 @@ fun HoyoStampTheme(game: Game, content: @Composable () -> Unit) =
 fun HoyoStamp(
     state: Snapshot, running: Boolean, keepAlive: KeepAlive, actions: Actions, posture: Posture = currentWindowAdaptiveInfoV2().windowPosture,
 ) {
-    var settingUp by rememberSaveable { mutableStateOf(false) } // reopened from the menu
-    if (keepAlive.complete) SideEffect { settingUp = false } // so that only the dot returns if a setting is lost later
-    var about by rememberSaveable { mutableStateOf(false) }
+    var opened by rememberSaveable { mutableStateOf(Page.GAMES) } // from the menu
+    if (keepAlive.complete && opened == Page.SETUP) SideEffect { opened = Page.GAMES } // so that only the dot returns if a setting is lost later
     val page = when {
-        about -> Page.ABOUT
+        opened == Page.ABOUT -> Page.ABOUT
         !state.loggedIn -> Page.WELCOME
-        !keepAlive.complete && (settingUp || !state.setupSeen) -> Page.SETUP
-        else -> Page.GAMES
+        !keepAlive.complete && !state.setupSeen -> Page.SETUP
+        else -> opened
     }
     val memory = rememberSaveableStateHolder() // so that closing a page returns to the same game
     Crossfade(page) {
         memory.SaveableStateProvider(it) { when (it) {
-            Page.ABOUT -> About(actions.openLink) { about = false }
-            Page.WELCOME -> Welcome(actions.logIn) { about = true }
+            Page.ABOUT -> About(actions.openLink) { opened = Page.GAMES }
+            Page.WELCOME -> Welcome(actions.logIn) { opened = Page.ABOUT }
             Page.SETUP -> Setup(remember { !state.setupSeen }, keepAlive, actions) {
-                settingUp = false
+                opened = Page.GAMES
                 actions.leaveSetup()
             }
-            Page.GAMES -> Games(state, running, { settingUp = true }.takeIf { !keepAlive.complete }, { about = true }, actions, posture)
+            Page.YOUR_GAMES -> YourGames(state, actions.arrange) { opened = Page.GAMES }
+            Page.GAMES -> Games(state, running, unfinished = !keepAlive.complete, { opened = it }, actions, posture)
         } }
     }
 }
 
-private enum class Page { ABOUT, WELCOME, SETUP, GAMES }
+private enum class Page { ABOUT, WELCOME, SETUP, YOUR_GAMES, GAMES }
 
 @Composable
-private fun Games(state: Snapshot, running: Boolean, finishSetup: (() -> Unit)?, about: () -> Unit, actions: Actions, posture: Posture) {
+private fun Games(state: Snapshot, running: Boolean, unfinished: Boolean, open: (Page) -> Unit, actions: Actions, posture: Posture) {
     // Games without a character are hidden. They are asked about daily, so a new one appears by itself.
-    val games = Game.entries.filter { state.stamps[it]?.status != Status.NOT_PLAYED }.ifEmpty { Game.entries }
+    val games = state.games.filter { state.stamps[it]?.status != Status.NOT_PLAYED }.ifEmpty { state.games }
     var selected by rememberSaveable { mutableStateOf(games.firstOrNull { state.stamps[it]?.needsYou == true } ?: games.first()) }
     if (selected !in games) selected = games.first()
     StatusBarIcons(selected.world.light && !state.paused)
@@ -209,9 +213,9 @@ private fun Games(state: Snapshot, running: Boolean, finishSetup: (() -> Unit)?,
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         if (maxWidth < 600.dp) {
-            val pager = rememberPagerState(games.indexOf(selected)) { games.size }
+            val pager = key(games) { rememberPagerState(games.indexOf(selected)) { games.size } } // a new order must not change the game in view
             val scope = rememberCoroutineScope()
-            LaunchedEffect(pager.currentPage, games) { games.getOrNull(pager.currentPage)?.let { selected = it } }
+            LaunchedEffect(pager, pager.currentPage) { games.getOrNull(pager.currentPage)?.let { selected = it } }
             HorizontalPager(pager, Modifier.fillMaxSize(), key = { games[it] }) { page ->
                 HoyoStampTheme(games[page]) {
                     GamePage(games[page], state.stamps[games[page]], running, state.paused, page == pager.settledPage, foldAt, actions)
@@ -220,7 +224,7 @@ private fun Games(state: Snapshot, running: Boolean, finishSetup: (() -> Unit)?,
             HoyoStampTheme(selected) {
                 Row(Modifier.statusBarsPadding().padding(horizontal = 8.dp).fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                     Row(Modifier.weight(1f)) { games.forEach { game -> Dot(game, state.stamps[game], state.paused, game == selected, Modifier.weight(1f, fill = false)) { scope.launch { pager.animateScrollToPage(games.indexOf(game)) } } } }
-                    Menu(state, finishSetup, about, actions)
+                    Menu(state, unfinished, open, actions)
                 }
             }
         } else {
@@ -230,7 +234,7 @@ private fun Games(state: Snapshot, running: Boolean, finishSetup: (() -> Unit)?,
             val gap = with(density) { spine?.width?.toDp() } ?: 0.dp
             HoyoStampTheme(selected) {
                 Row(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface), Arrangement.spacedBy(gap)) {
-                    GameList(Modifier.width(listWidth), games, state, selected, { selected = it }, finishSetup, about, actions)
+                    GameList(Modifier.width(listWidth), games, state, selected, { selected = it }, unfinished, open, actions)
                     Crossfade(selected, Modifier.weight(1f)) { game ->
                         HoyoStampTheme(game) { GamePage(game, state.stamps[game], running, state.paused, game == selected, foldAt, actions) }
                     }
@@ -514,7 +518,7 @@ private fun Dot(game: Game, stamp: Stamp?, paused: Boolean, selected: Boolean, m
 }
 
 @Composable
-private fun Badge(game: Game, stamp: Stamp?, paused: Boolean, size: Int) {
+fun Badge(game: Game, stamp: Stamp?, paused: Boolean, size: Int) {
     val done = stamp?.claimedToday == true
     val colors = game.world.colors
     Box(Modifier.size(size.dp).clip(if (done) game.world.shape.toShape() else CircleShape).background(if (done) colors.primary else colors.surface).emptySlot(!done, colors.primary), Alignment.Center) {
@@ -540,12 +544,12 @@ fun Stamp?.icon(game: Game, paused: Boolean) = when {
 
 @Composable
 private fun GameList(
-    modifier: Modifier, games: List<Game>, state: Snapshot, selected: Game, onSelect: (Game) -> Unit, finishSetup: (() -> Unit)?, about: () -> Unit, actions: Actions,
+    modifier: Modifier, games: List<Game>, state: Snapshot, selected: Game, onSelect: (Game) -> Unit, unfinished: Boolean, open: (Page) -> Unit, actions: Actions,
 ) {
     Column(modifier.fillMaxHeight().verticalScroll(rememberScrollState()).safeDrawingPadding().padding(12.dp), Arrangement.spacedBy(4.dp)) {
         Row(Modifier.fillMaxWidth().padding(start = 12.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmallEmphasized, color = MaterialTheme.colorScheme.onSurface)
-            Menu(state, finishSetup, about, actions)
+            Menu(state, unfinished, open, actions)
         }
         games.forEach { game ->
             Surface(
@@ -594,22 +598,22 @@ private fun SetupStep(done: Boolean, @StringRes title: Int, @StringRes text: Int
         if (!done) Button(action, Modifier.padding(top = 16.dp).fillMaxWidth().sizeIn(minHeight = 48.dp)) { Text(stringResource(button)) }
     }
 
-/** [finishSetup] is null when there is nothing left to set up. Until then, a dot marks the menu. */
+/** A dot marks the menu while setup is [unfinished] or an update is waiting. */
 @Composable
-private fun Menu(state: Snapshot, finishSetup: (() -> Unit)?, about: () -> Unit, actions: Actions) {
+private fun Menu(state: Snapshot, unfinished: Boolean, openPage: (Page) -> Unit, actions: Actions) {
     var open by remember { mutableStateOf(false) }
     var leaving by remember { mutableStateOf(false) }
     Box {
         IconButton({ open = true }) {
             Box(Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surface), Alignment.Center) {
-                Icon(painterResource(R.drawable.ic_more), stringResource(if (finishSetup == null) R.string.menu else R.string.menu_unfinished), tint = MaterialTheme.colorScheme.onSurface)
+                Icon(painterResource(R.drawable.ic_more), stringResource(if (unfinished) R.string.menu_unfinished else if (state.update != null) R.string.menu_update_waiting else R.string.menu), tint = MaterialTheme.colorScheme.onSurface)
             }
         }
-        if (finishSetup != null) SetupDot(Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 4.dp))
+        if (unfinished || state.update != null) MenuDot(Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 4.dp))
         DropdownMenu(open, { open = false }, Modifier.widthIn(min = 180.dp)) {
             @Composable
-            fun Item(@StringRes label: Int, checked: Boolean? = null, dot: Boolean = false, action: () -> Unit) = DropdownMenuItem(
-                text = { Text(stringResource(label)) },
+            fun Item(@StringRes label: Int, checked: Boolean? = null, dot: Boolean = false, text: String = stringResource(label), action: () -> Unit) = DropdownMenuItem(
+                text = { Text(text) },
                 onClick = {
                     open = false
                     action()
@@ -617,16 +621,24 @@ private fun Menu(state: Snapshot, finishSetup: (() -> Unit)?, about: () -> Unit,
                 modifier = if (checked == null) Modifier else Modifier.semantics { toggleableState = ToggleableState(checked) },
                 trailingIcon = when {
                     checked != null -> ({ Switch(checked, null) })
-                    dot -> ({ SetupDot() })
+                    dot -> ({ MenuDot() })
                     else -> null
                 },
             )
-            finishSetup?.let { Item(R.string.menu_finish_setup, dot = true, action = it) }
+            state.account?.let {
+                Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp).widthIn(max = 240.dp).semantics(mergeDescendants = true) { }) {
+                    Text(stringResource(R.string.menu_account), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                    Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
+                }
+            }
+            state.update?.let { Item(R.string.menu_update, dot = true, text = stringResource(R.string.menu_update, it)) { actions.openLink(LATEST_RELEASE) } }
+            if (unfinished) Item(R.string.menu_finish_setup, dot = true) { openPage(Page.SETUP) }
             Item(R.string.open_hoyolab, action = actions.visitHoyolab)
+            Item(R.string.games_title) { openPage(Page.YOUR_GAMES) }
             Item(R.string.menu_reward_news, state.rewardNews) { actions.setRewardNews(!state.rewardNews) }
             actions.addWidget?.let { Item(R.string.menu_widget, action = it) }
             if (!state.paused) Item(R.string.menu_pause) { actions.setPaused(true) } // resuming has its own big button
-            Item(R.string.menu_about, action = about)
+            Item(R.string.menu_about) { openPage(Page.ABOUT) }
             Item(R.string.menu_log_out) { leaving = true }
         }
     }
@@ -642,7 +654,7 @@ private fun Menu(state: Snapshot, finishSetup: (() -> Unit)?, about: () -> Unit,
 }
 
 @Composable
-private fun SetupDot(modifier: Modifier = Modifier) =
+private fun MenuDot(modifier: Modifier = Modifier) =
     Box(modifier.size(12.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surface).padding(2.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
 
 @Composable

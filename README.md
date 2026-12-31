@@ -29,6 +29,8 @@ That's it. You can close the app and forget about it.
 - **Skips games you don't play**, and picks up new ones when you start them.
 - **Tells you if something is wrong**, for example when HoYoLAB asks you to log in again.
 - **Tells you what you got**, if you like. Turn on **Reward notifications** in the menu (⋮).
+- **Puts your games in your order.** Tap **⋮**, then **Your games**. Drag a game to move it, or switch it off to hide it and stop its check-ins.
+- **Tells you when a new version is out.** You decide when to get it.
 - **Fills a stamp card.** Tap today's stamp to turn it over and see your month, like a Japanese stamp card (スタンプカード). Never miss a day and see what happens. Bored? Give the stamp a spin.
 - **Shows today's rewards on your home screen** with a widget.
 - **Fits your screen**, from small cover screens to foldables, tablets and laptops.
@@ -41,8 +43,8 @@ That's it. You can close the app and forget about it.
 You type it on HoYoLAB's own website, shown inside the app. HoyoStamp never sees it or saves it.
 
 **What does it save?**
-Only the "stay logged in" pass that HoYoLAB gives your phone, plus today's results. The pass is locked with your phone's built-in
-encryption, stays on your phone, and is only ever sent to HoYoLAB.
+Only the "stay logged in" pass that HoYoLAB gives your phone, your HoYoLAB name, your settings and today's results. The pass is locked with your phone's built-in
+encryption, stays on your phone, and is only ever sent to HoYoLAB. Once a day the app also asks GitHub for the newest version number, without sending anything about you.
 
 **Can I use Google sign-in?**
 No. Google blocks its sign-in inside apps like this. If you normally use Google, set a password for your account on HoYoLAB first.
@@ -60,8 +62,14 @@ We don't know of a rule that settles this, and can't promise anything. HoyoStamp
 **I already checked in by myself today. Is that a problem?**
 Not at all. HoyoStamp notices and shows today as already claimed.
 
+**How do I update?**
+When the menu (⋮) has a dot, tap **Get version …**, download the file ending in **.apk** and open it. You stay logged in. On version 1.0, open the [latest release](https://github.com/adistianto/hoyostamp/releases/latest) yourself once.
+
+**Which account is it using?**
+Tap **⋮**. Your HoYoLAB name is at the top.
+
 **Can I pause it, or stop it?**
-Tap **⋮**, then **Pause all check-ins**. It pauses every game, and the scene goes to sleep. Tap **Resume all check-ins** whenever you like. To stop for good, tap **Log out** or uninstall the app.
+Tap **⋮**, then **Pause all check-ins**. It pauses every game, and the scene goes to sleep. For just one game, use **Your games**. Tap **Resume all check-ins** whenever you like. To stop for good, tap **Log out** or uninstall the app.
 
 **Why doesn't the stamp card show weekdays?**
 HoYoLAB counts how many days you've claimed this month, not which ones. The card works the same way, so slot 12 is your 12th reward.

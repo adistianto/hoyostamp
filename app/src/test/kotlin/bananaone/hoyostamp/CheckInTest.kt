@@ -57,17 +57,17 @@ class CheckInTest {
     @Test fun oneOfflineGameDoesNotStopTheRest() {
         val stamps = mutableMapOf<Game, Stamp>()
         val flaky = Http { url, _, _ -> if (url.startsWith(Game.ZENLESS.api)) throw IOException() else 200 to """{"retcode":0,"data":null}""" }
-        assertFalse(checkInAll(session, stamps, false, flaky, stamps::put))
+        assertFalse(checkInAll(session, Game.entries, stamps, false, flaky, stamps::put))
         assertEquals(Game.entries - Game.ZENLESS, stamps.keys.toList())
 
         val asked = mutableListOf<String>()
-        assertTrue(checkInAll(session, stamps, false, { url, _, _ -> asked += url; 200 to """{"retcode":-10002}""" }, stamps::put))
+        assertTrue(checkInAll(session, Game.entries, stamps, false, { url, _, _ -> asked += url; 200 to """{"retcode":-10002}""" }, stamps::put))
         assertEquals(listOf("${Game.ZENLESS.api}/sign?lang=en-us"), asked)
     }
 
     @Test fun silentServerBecomesAProblem() {
         val stamps = mutableMapOf<Game, Stamp>()
-        assertTrue(checkInAll(session, stamps, true, { _, _, _ -> throw IOException() }, stamps::put))
+        assertTrue(checkInAll(session, Game.entries, stamps, true, { _, _, _ -> throw IOException() }, stamps::put))
         assertTrue(stamps.values.all { it.needsYou })
     }
 
@@ -79,6 +79,51 @@ class CheckInTest {
         assertTrue((fine + (Game.ZENLESS to Stamp(today(), Status.CAPTCHA))).problems(resources)!!.startsWith("Zenless Zone Zero: "))
         val expired = Game.entries.associateWith { Stamp(today(), Status.LOGIN) }
         assertEquals(resources.getString(R.string.problem_login), expired.problems(resources)) // once, not six times
+    }
+
+    @Test fun gamesKeepTheirOrderAndStayOff() {
+        val store = Store(RuntimeEnvironment.getApplication())
+        Game.entries.forEach { store.save(it, Stamp(today(), Status.LOGIN)) }
+        val order = Game.entries.move(Game.PETIT_PLANET, Game.GENSHIN)
+        store.arrange(order, setOf(Game.GENSHIN))
+        store.logOut()
+        Game.entries.forEach { store.save(it, Stamp(today(), Status.ERROR)) }
+        assertEquals(order - Game.GENSHIN, store.snapshot().games)
+        assertEquals(order - Game.GENSHIN, store.snapshot().stamps.keys.toList())
+        assertEquals(listOf(Game.STAR_RAIL, Game.ZENLESS, Game.GENSHIN), listOf(Game.GENSHIN, Game.STAR_RAIL, Game.ZENLESS).move(Game.GENSHIN, Game.ZENLESS))
+
+        val asked = mutableListOf<String>()
+        checkInAll(session, store.snapshot().games, emptyMap(), false, { url, _, _ -> asked += url; 200 to """{"retcode":-10002}""" }, { _, _ -> })
+        assertEquals(5, asked.size)
+        assertFalse(asked.any { it.startsWith(Game.GENSHIN.api) })
+    }
+
+    @Test fun knowsWhoIsLoggedIn() {
+        assertEquals("Lumine", nickname(session) { _, _, _ -> 200 to """{"retcode":0,"data":{"user_info":{"uid":"1","nickname":"Lumine"}}}""" })
+        assertNull(nickname(session) { _, _, _ -> 200 to """{"retcode":-100,"data":null}""" })
+        assertNull(nickname(session) { _, _, _ -> throw IOException() })
+        assertEquals("42", Session("ltoken_v2=a; ltuid_v2=42", "").accountId)
+    }
+
+    @Test fun tellsOfAnUpdateOnce() {
+        fun answer(tag: String, assets: String) = latestVersion { _, headers, _ ->
+            assertEquals(mapOf("User-Agent" to "HoyoStamp"), headers) // no login, no phone model
+            200 to """{"tag_name":"$tag","assets":$assets}"""
+        }
+        assertEquals("99.1", answer("v99.1", "[{}]"))
+        assertNull(answer("v99.1", "[]")) // the file is still being built
+        assertNull(latestVersion { _, _, _ -> 403 to "{}" })
+        assertTrue(isNewer("1.10", "1.9") && isNewer("2.0", "1.9") && isNewer("1.1.1", "1.1"))
+        assertFalse(isNewer("1.1", "1.1") || isNewer("1.1", "1.1.0") || isNewer("1.0", "1.1") || isNewer("nightly", "1.1"))
+
+        val store = Store(RuntimeEnvironment.getApplication())
+        assertFalse(store.setLatest("1.0"))
+        assertNull(store.snapshot().update)
+        assertTrue(store.setLatest("99.1"))
+        assertFalse(store.setLatest("99.1"))
+        assertEquals("99.1", store.snapshot().update)
+        assertTrue(store.startDailyQuestions())
+        assertFalse(store.startDailyQuestions())
     }
 
     @Test fun keepsOnlySessionCookies() {

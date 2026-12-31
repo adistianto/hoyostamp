@@ -1,11 +1,13 @@
-Log in once. Get your HoYoLAB daily check-in rewards every day, without opening anything.
+Your games, your order.
 
-- Checks in for Genshin Impact, Honkai: Star Rail, Zenless Zone Zero, Honkai Impact 3rd, Tears of Themis and Petit Planet
-- Skips games you don't play
-- Tells you when HoYoLAB needs you
-- A living world, a daily stamp and a monthly stamp card for each game
-- Home screen widget, and made for foldables too
+**New**
 
-To install: download the .apk file below and open it on your phone (Android 10 or newer).
+- **Your games** (in the ⋮ menu): drag games into the order you like, or switch one off to hide it and stop its check-ins
+- **Update notice**: HoyoStamp now tells you when a new version is out
+- **Your account**: the ⋮ menu shows which HoYoLAB account is logged in
+
+**To update from 1.0:** download the .apk file below and open it. Don't uninstall the old version, and you stay logged in.
+
+**New here?** HoyoStamp gets your HoYoLAB daily check-in rewards every day. Download the .apk file below, open it on your phone (Android 10 or newer) and log in once.
 
 Unofficial fan project, not made or endorsed by HoYoverse. Use at your own risk.

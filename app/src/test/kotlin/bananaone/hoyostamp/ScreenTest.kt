@@ -8,19 +8,25 @@ import android.view.ViewGroup
 import android.widget.TextView
 import androidx.compose.material3.adaptive.HingeInfo
 import androidx.compose.material3.adaptive.Posture
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.percentOffset
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performCustomAccessibilityActionWithLabel
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
@@ -56,11 +62,11 @@ class ScreenTest {
         Game.HONKAI_3RD to "Crystals ×20", Game.THEMIS to "Stellin ×2000", Game.PETIT_PLANET to "",
     ).mapValues { Stamp(today(), Status.CLAIMED, reward = it.value, days = 12) }
 
-    private fun show(name: String, stamps: Map<Game, Stamp>, first: Game? = null, keepAlive: KeepAlive = KeepAlive(), actions: Actions = Actions(), loggedIn: Boolean = true, posture: Posture = Posture(), paused: Boolean = false, setupSeen: Boolean = true) {
+    private fun show(name: String, stamps: Map<Game, Stamp>, first: Game? = null, keepAlive: KeepAlive = KeepAlive(), actions: Actions = Actions(), loggedIn: Boolean = true, posture: Posture = Posture(), paused: Boolean = false, setupSeen: Boolean = true, more: Snapshot.() -> Snapshot = { this }) {
         // A game shows first when those before it are not played.
         val shown = stamps.mapValues { (g, s) -> if (first != null && g < first) s.copy(status = Status.NOT_PLAYED) else s }
         compose.mainClock.autoAdvance = false
-        compose.setContent { HoyoStamp(Snapshot(loggedIn, shown, paused = paused, setupSeen = setupSeen), false, keepAlive, actions, posture) }
+        compose.setContent { HoyoStamp(Snapshot(loggedIn, shown, paused = paused, setupSeen = setupSeen).more(), false, keepAlive, actions, posture) }
         compose.mainClock.advanceTimeBy(4000)
         save(name)
     }
@@ -185,6 +191,95 @@ class ScreenTest {
         compose.onNodeWithText("See it on GitHub").assertDoesNotExist()
         compose.onNodeWithContentDescription("Menu").assertIsDisplayed()
     }
+
+    @Test fun menuShowsAccountAndUpdate() {
+        var link = ""
+        show("phone-update", claimed, actions = Actions(openLink = { link = it })) { copy(account = "bananaOne", update = "1.2") }
+        compose.onNodeWithContentDescription("Menu, update available").performClick()
+        compose.mainClock.advanceTimeBy(1000)
+        saveScreen("menu")
+        compose.onNodeWithText("bananaOne").assertIsDisplayed()
+        compose.onNodeWithText("Get version 1.2").performClick()
+        assertEquals("$GITHUB/releases/latest", link)
+    }
+
+    @Test fun yourGamesCanBeSortedAndSwitchedOff() {
+        val saved = mutableStateOf(Snapshot(true, claimed - Game.THEMIS + (Game.THEMIS to Stamp(today(), Status.NOT_PLAYED)), setupSeen = true))
+        compose.mainClock.autoAdvance = false
+        compose.setContent { HoyoStamp(saved.value, false, KeepAlive(), Actions(arrange = { order, off -> saved.value = saved.value.copy(order = order, off = off) })) }
+        compose.mainClock.advanceTimeBy(2000)
+        openYourGames()
+        save("games")
+        compose.onNodeWithText("Tears of Themis").assertDoesNotExist() // not played
+
+        compose.onNodeWithText("Genshin Impact").performClick()
+        compose.mainClock.advanceTimeBy(1000)
+        assertEquals(setOf(Game.GENSHIN), saved.value.off)
+
+        // Down past two rows, with a stop on the way to look at it.
+        val handle = compose.onNodeWithTag("move STAR_RAIL")
+        handle.performTouchInput { down(center) }
+        repeat(20) {
+            handle.performTouchInput { moveBy(Offset(0f, 9.dp.toPx())) }
+            compose.mainClock.advanceTimeBy(16)
+        }
+        save("games-dragging")
+        handle.performTouchInput { up() }
+        compose.mainClock.advanceTimeBy(3000)
+        save("games-sorted")
+        assertEquals(listOf(Game.GENSHIN, Game.ZENLESS, Game.HONKAI_3RD, Game.STAR_RAIL), saved.value.order.take(4))
+        assertEquals(setOf(Game.GENSHIN), saved.value.off) // sorting must not switch it on again
+
+        listOf("Honkai: Star Rail", "Honkai Impact 3rd", "Petit Planet", "Zenless Zone Zero").forEach { // the last one refuses
+            compose.onNodeWithText(it).performScrollTo().performClick()
+            compose.mainClock.advanceTimeBy(1000)
+        }
+        assertFalse(Game.ZENLESS in saved.value.off)
+        compose.onNodeWithText("One game always stays on", substring = true).performScrollTo().assertIsDisplayed()
+        save("games-last-one")
+
+        compose.onNodeWithContentDescription("Close").performClick()
+        compose.mainClock.advanceTimeBy(2000)
+        compose.onNodeWithText("Zenless Zone Zero").assertIsDisplayed()
+        save("phone-one-game")
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test fun sortingReturnsToTheSameGame() {
+        val saved = mutableStateOf(Snapshot(true, claimed, setupSeen = true))
+        compose.mainClock.autoAdvance = false
+        compose.setContent { HoyoStamp(saved.value, false, KeepAlive(), Actions(arrange = { order, off -> saved.value = saved.value.copy(order = order, off = off) })) }
+        compose.mainClock.advanceTimeBy(2000)
+        compose.onRoot().performTouchInput { swipeLeft() }
+        compose.mainClock.advanceTimeBy(2000)
+        openYourGames()
+        compose.onNodeWithText("Honkai: Star Rail").performCustomAccessibilityActionWithLabel("Move up")
+        compose.mainClock.advanceTimeBy(1000)
+        assertEquals(Game.STAR_RAIL, saved.value.order.first())
+        compose.onNodeWithContentDescription("Close").performClick()
+        compose.mainClock.advanceTimeBy(2000)
+        compose.onNodeWithText("Honkai: Star Rail").assertIsDisplayed()
+        compose.onNodeWithText("Genshin Impact").assertDoesNotExist()
+    }
+
+    @Test @Config(qualifiers = "w361dp-h399dp-420dpi") fun gamesOnTheCoverScreen() = games("games-flip7-cover")
+    @Test @Config(qualifiers = "w690dp-h829dp-420dpi") fun gamesOnAnOpenFold() = games("games-fold5-open")
+
+    private fun games(name: String) {
+        show("$name-before", claimed)
+        openYourGames()
+        save(name)
+    }
+
+    private fun openYourGames() {
+        compose.onNodeWithContentDescription("Menu").performClick()
+        compose.mainClock.advanceTimeBy(1000)
+        compose.onNodeWithText("Your games").performScrollTo().performClick()
+        compose.mainClock.advanceTimeBy(3000)
+    }
+
+    /** The menu is a window of its own. */
+    private fun saveScreen(name: String) = save(name, compose.onNode(isPopup()).captureToImage().asAndroidBitmap())
 
     @Test fun pausingKeepsTodaysClaim() {
         show("phone-paused-claimed", claimed, paused = true)

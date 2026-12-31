@@ -102,6 +102,13 @@ class MainActivity : ComponentActivity() {
                             if (on) CheckInWorker.stop(context)
                             scope.launch { StampWidget().updateAll(context) }
                         },
+                        arrange = { order, off ->
+                            val before = store.snapshot()
+                            store.arrange(order, off)
+                            // A game switched on is claimed now. One switched off takes its problem message along.
+                            if (off != before.off && !before.paused) CheckInWorker.start(context, again = !off.containsAll(before.off))
+                            scope.launch { StampWidget().updateAll(context) }
+                        },
                         visitHoyolab = { open(packageManager.getLaunchIntentForPackage("com.mihoyo.hoyolab") ?: Intent(Intent.ACTION_VIEW, HOYOLAB.toUri())) },
                         openLink = { open(Intent(Intent.ACTION_VIEW, it.toUri())) },
                         leaveSetup = store::setSetupSeen,

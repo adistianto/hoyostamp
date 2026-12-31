@@ -69,6 +69,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 const val GITHUB = "https://github.com/adistianto/hoyostamp"
+const val LATEST_RELEASE = "$GITHUB/releases/latest"
 
 /** Who made this, what happens to the login, and where to find the project. */
 @Composable

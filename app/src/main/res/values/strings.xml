@@ -49,6 +49,14 @@
     <string name="setup_alerts_button">Allow notifications</string>
     <string name="setup_later">Not now</string>
 
+    <!-- Your games -->
+    <string name="games_title">Your games</string>
+    <string name="games_text">Drag a game to move it. Switch it off to hide it and stop its check-ins.</string>
+    <string name="games_off">Hidden, no check-ins</string>
+    <string name="games_last_one">One game always stays on. Taking a break from all of them? Tap ⋮, then Pause all check-ins.</string>
+    <string name="games_move_up">Move up</string>
+    <string name="games_move_down">Move down</string>
+
     <!-- About -->
     <string name="about_version">Version %1$s</string>
     <string name="about_quest_title">A player\'s side quest</string>
@@ -62,6 +70,9 @@
     <!-- Menu and buttons -->
     <string name="menu">Menu</string>
     <string name="menu_unfinished">Menu, setup not finished</string>
+    <string name="menu_update_waiting">Menu, update available</string>
+    <string name="menu_account">Logged in as</string>
+    <string name="menu_update">Get version %1$s</string>
     <string name="menu_finish_setup">Finish setup</string>
     <string name="open_hoyolab">Open HoYoLAB</string>
     <string name="menu_reward_news">Reward notifications</string>
@@ -78,6 +89,9 @@
     <!-- Notifications -->
     <string name="channel_problems">Check-in needs you</string>
     <string name="channel_rewards">Daily rewards</string>
+    <string name="channel_update">App updates</string>
+    <string name="update_title">HoyoStamp %1$s is here</string>
+    <string name="update_text">Tap to get it from GitHub. You stay logged in.</string>
     <plurals name="rewards_title">
         <item quantity="one">%d daily reward claimed</item>
         <item quantity="other">%d daily rewards claimed</item>

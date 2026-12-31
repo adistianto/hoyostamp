@@ -68,4 +68,4 @@ In the repository on GitHub, open Settings, then Secrets and variables, then Act
 | `KEYSTORE_BASE64` | Output of `base64 -w0 hoyostamp.keystore` (on a Mac: `base64 -i hoyostamp.keystore`) |
 | `KEYSTORE_PASSWORD` | The password you chose |
 
-Raise `versionCode` and `versionName` in `app/build.gradle.kts`, then publish a release with a new tag such as `v1.1` on GitHub, or push that tag. GitHub builds the APK and adds it to the release a few minutes later.
+Raise `versionCode` and `versionName` in `app/build.gradle.kts`, describe the changes in `docs/release-notes.md`, then publish a release with a new tag such as `v1.1` on GitHub, or push that tag. GitHub builds the APK and adds it to the release a few minutes later.

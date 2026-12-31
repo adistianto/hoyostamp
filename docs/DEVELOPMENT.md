@@ -58,7 +58,7 @@ With a device or emulator attached, this checks encryption, scheduling and login
 Android accepts an update only if it is signed with the same key as the installed app. Create the key once, **back it up, and never commit it**.
 
 ```bash
-keytool -genkeypair -keystore hoyostamp.keystore -alias hoyostamp -keyalg RSA -keysize 4096 -validity 10000
+keytool -genkeypair -keystore hoyostamp.keystore -alias hoyostamp -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=bananaOne"
 ```
 
 In the repository on GitHub, open Settings, then Secrets and variables, then Actions. Add:

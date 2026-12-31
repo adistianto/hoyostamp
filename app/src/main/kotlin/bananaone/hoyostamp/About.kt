@@ -206,5 +206,5 @@ private val checkMark = Path().apply {
     relativeLineTo(6.2f, 6.2f)
     relativeLineTo(11.8f, -12.8f)
 }
-private val gemPoints = listOf(0f to -10.3f, 2.8f to -2.8f, 8.8f to 0f, 2.8f to 2.8f, 0f to 10.3f, -2.8f to 2.8f, -8.8f to 0f, -2.8f to -2.8f).map { (x, y) -> Offset(x, y) }
+private val gemPoints = listOf(0f to -9.7f, 2.8f to -2.8f, 9.7f to 0f, 2.8f to 2.8f, 0f to 9.7f, -2.8f to 2.8f, -9.7f to 0f, -2.8f to -2.8f).map { (x, y) -> Offset(x, y) }
 private val gemFacets = listOf(0xFFDDE4FF, 0xFFC6D3FF, 0xFFA3BAFF, 0xFFA9C4FF, 0xFFC3D3FF, 0xFFEDF1FF, 0xFFFFFFFF, 0xFFFFFFFF).map { Color(it) }
